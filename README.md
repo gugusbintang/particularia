@@ -1,5 +1,7 @@
 # Particularia
 
+> The rate said 0.07%. The real cost was 0.569%. Particularia shows the difference, with proof.
+
 **Paste a Stellar transaction hash. Get a receipt that shows what the swap really cost.**
 
 **Try it: [particularia.vercel.app](https://particularia.vercel.app)**
@@ -22,6 +24,13 @@ Here is a real mainnet swap of 500 XLM to USDC:
 
 Particularia shows the second number, in dollars, with a plain label.
 
+## Who it is for
+
+1. People who swap assets in a Stellar wallet and want to know what it cost.
+2. Wallet teams that want to show their costs openly.
+
+We have not tested this with users yet. These are our starting assumptions.
+
 ## How it works
 
 1. **Read the transaction.** Particularia gets every payment in the transaction from Stellar mainnet and adds up what left the sender and what came back.
@@ -43,22 +52,55 @@ Particularia shows the second number, in dollars, with a plain label.
    | Borderline | The two prices give different labels |
    | Provisional | The next price is not published yet; the receipt updates by itself |
 
-5. **Anchor the price.** A Soroban contract reads the price directly from the oracle and stores it. Callers choose only the asset and the time. They can never send a price.
+5. **Show the cut when the rate is unknown.** If an asset has no reference price, the receipt shows the share that was sent to other accounts, and says "Rate not checked" instead of giving a label.
+6. **Anchor the price.** A Soroban contract reads the price directly from the oracle and stores it. Callers choose only the asset and the time. They can never send a price.
 
-![Particularia home page with three example transactions](docs/home.png)
+![Particularia home page with four example transactions](docs/home.png)
 
 ## Key features
 
 - **Total cost in dollars**, with the rate and cuts to other accounts counted together.
-- **Three real transactions** on the home page, ready to click.
+- **Four real transactions** on the home page, ready to click.
 - **Swaps and transfers:** works when you swap for yourself or send to someone else.
-- **Proof for every price:** each receipt links to the Reflector transaction and the contract.
+- **Proof for every price:** each price links to the Reflector transaction that published it.
 - **A link for every receipt:** open `/r/{hash}` directly. The link preview shows the label and the total cost.
 - **"View receipt" button for wallets:** copy one line of HTML and add it to any app.
-- **Genuine assets only:** XLM, USDC and EURC are checked by code and issuer, so a fake token with the same name is rejected.
+- **Cuts on other assets:** when a swap uses an asset without a reference price, you still see what percentage went to other accounts.
+- **Real assets only for rates:** XLM, USDC and EURC are checked by code and issuer. A token that only copies the name is shown with its issuer, and its rate is never rated.
 - **An open price contract:** other Soroban contracts can call `get(asset, timestamp)` to read stored prices.
 - **English and Indonesian:** the app follows the browser language.
 - **An API:** send `POST /api/receipt` with `{"hash": "…"}` to get the full receipt as JSON.
+
+## How to run
+
+You need [Node.js](https://nodejs.org) 22.18 or newer.
+
+```bash
+git clone https://github.com/gugusbintang/particularia.git
+cd particularia
+npm install
+npm run dev
+```
+
+Open http://localhost:3000 and click an example. No keys or accounts are needed: the server creates its own free testnet account to store prices.
+
+### Tests
+
+```bash
+npm test
+npm run test:live
+cd contracts && cargo test
+```
+
+`npm test` replays real mainnet transactions saved in the repo. `npm run test:live` checks the prices against the oracle and writes to the testnet contract.
+
+## Limitations
+
+- Rates are checked for XLM, USDC and EURC only. For other assets, the receipt shows only what was sent to other accounts.
+- Swaps through Soroban contracts and DEX orders are not supported yet.
+- Reference prices come from one oracle, Reflector. If it is wrong, the rate on the receipt is wrong too.
+- Prices are stored on testnet, while transactions are read from mainnet.
+- We cannot tell who owns an account that received a cut, or why it was paid.
 
 ## Tech stack
 
@@ -81,24 +123,3 @@ Built for **Stellar Hacks: Full Orbit**.
 | Contract source | [`contracts/price-anchor`](contracts/price-anchor/src/lib.rs) |
 | Oracle integration | [`lib/reflector.ts`](lib/reflector.ts) |
 | Cost rules | [`lib/movements.ts`](lib/movements.ts) and [`lib/cost.ts`](lib/cost.ts) |
-
-**Run it.** You need [Node.js](https://nodejs.org) 22.18 or newer.
-
-```bash
-git clone https://github.com/gugusbintang/particularia.git
-cd particularia
-npm install
-npm run dev
-```
-
-Open http://localhost:3000 and click an example. No keys or accounts are needed: the server creates its own free testnet account to store prices.
-
-**Test it.**
-
-```bash
-npm test
-npm run test:live
-cd contracts && cargo test
-```
-
-`npm test` replays real mainnet transactions saved in the repo. `npm run test:live` checks the prices against the oracle and writes to the testnet contract.
