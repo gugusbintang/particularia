@@ -24,3 +24,11 @@ test.runIf(process.env.TESTNET_PAYER_SECRET)("dua proses yang menulis bersamaan 
   );
   expect(states).toEqual(["stored", "stored"]);
 });
+
+test("tanpa kunci di environment, akun sementara tetap bisa menyimpan harga", async () => {
+  const tick = tickBefore(Date.now() / 1000 - 1800);
+  const price = String(await readOraclePrice("EURC", tick));
+  const { TESTNET_PAYER_SECRET: _, ...env } = process.env;
+  const { stdout } = await run(process.execPath, ["--input-type=module", "-e", SCRIPT, "--", "EURC", String(tick), price], { env });
+  expect(stdout.trim()).toBe("stored");
+});

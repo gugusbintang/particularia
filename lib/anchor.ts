@@ -6,6 +6,8 @@ import type { Quote } from "./quote.ts";
 import { buildCall, readContract, type PriceData } from "./soroban.ts";
 
 const CONTRACT_ID = process.env.ANCHOR_CONTRACT_ID ?? "CDWUXLOGCECWVNMI4QHD4CUVXL5K4BGEWFCR4UDBMR4HG6F64UYX44KJ";
+const FRIENDBOT_URL = "https://friendbot.stellar.org";
+const FRIENDBOT_TIMEOUT_MS = 20_000;
 const ANCHOR_TIMEOUT_MS = 50_000;
 const MAX_ATTEMPTS = 4;
 /** Transaksi yang diterima biasanya masuk dalam satu atau dua ledger. */
@@ -44,11 +46,10 @@ export function compareAnchors(expected: bigint[], stored: (bigint | null)[]): A
 
 async function ensureAnchored(asset: AssetCode, tick: number): Promise<bigint | null> {
   const existing = await readAnchor(asset, tick);
-  const secret = process.env.TESTNET_PAYER_SECRET;
-  if (existing !== null || !secret) return existing;
+  if (existing !== null) return existing;
 
-  const payer = Keypair.fromSecret(secret);
   return enqueue(async () => {
+    const payer = await getPayer();
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
       const submitted = await submitAnchor(payer, asset, tick);
       const stored = await readAnchor(asset, tick);
@@ -57,6 +58,27 @@ async function ensureAnchored(asset: AssetCode, tick: number): Promise<bigint | 
     }
     return null;
   });
+}
+
+let temporaryPayer: Promise<Keypair> | undefined;
+
+/** Tanpa kunci di environment, tiap proses membuat satu akun testnet sementara yang hanya ada di memori. */
+function getPayer(): Promise<Keypair> {
+  const secret = process.env.TESTNET_PAYER_SECRET;
+  if (secret) return Promise.resolve(Keypair.fromSecret(secret));
+
+  temporaryPayer ??= createFundedPayer().catch((error: unknown) => {
+    temporaryPayer = undefined;
+    throw error;
+  });
+  return temporaryPayer;
+}
+
+async function createFundedPayer(): Promise<Keypair> {
+  const payer = Keypair.random();
+  const response = await fetch(`${FRIENDBOT_URL}?addr=${payer.publicKey()}`, { signal: AbortSignal.timeout(FRIENDBOT_TIMEOUT_MS) });
+  if (!response.ok) throw new Error(`Friendbot menjawab ${response.status}`);
+  return payer;
 }
 
 async function readAnchor(asset: AssetCode, tick: number): Promise<bigint | null> {

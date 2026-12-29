@@ -88,11 +88,10 @@ Built for **Stellar Hacks: Full Orbit**.
 git clone https://github.com/gugusbintang/particularia.git
 cd particularia
 npm install
-npm run testnet:payer
 npm run dev
 ```
 
-Open http://localhost:3000 and click an example. `testnet:payer` creates a free testnet account that pays for storing prices, and saves its key in `.env.local`.
+Open http://localhost:3000 and click an example. No keys or accounts are needed: the server creates its own free testnet account to store prices.
 
 **Test it.**
 
