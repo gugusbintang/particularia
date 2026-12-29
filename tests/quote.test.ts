@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { EXAMPLES } from "../lib/examples.ts";
 import type { AccountTransaction, Operation, Transaction } from "../lib/horizon.ts";
-import { summarizeMovements } from "../lib/movements.ts";
-import { buildQuote, choosePrice } from "../lib/quote.ts";
+import { summarizeMovements, type CutMovements, type FullMovements } from "../lib/movements.ts";
+import { buildCutQuote, buildQuote, chooseCutPrice, choosePrice } from "../lib/quote.ts";
 import { decodePriceHistory, tickAfter, tickBefore } from "../lib/reflector.ts";
 
 type Fixture = { transaction: Transaction; operations: Operation[]; history: AccountTransaction[] };
@@ -12,9 +12,24 @@ function load(name: string): Fixture {
   return JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8"));
 }
 
+function fullMovements(operations: Operation[]): FullMovements {
+  const movements = summarizeMovements(operations);
+  if (movements.kind !== "full") throw new Error("Expected a full receipt");
+  return movements;
+}
+
+function cutQuoteFor(name: string, withPrice = true) {
+  const { transaction, operations, history } = load(name);
+  const movements = summarizeMovements(operations) as CutMovements;
+  expect(movements.kind).toBe("cut_only");
+  const update = decodePriceHistory(history).get(tickBefore(Date.parse(transaction.created_at) / 1000));
+  const isXlm = movements.sent.asset === "native";
+  return buildCutQuote(transaction, movements, withPrice && isXlm ? chooseCutPrice(null, update, "XLM") : null);
+}
+
 function quoteFor(name: string) {
   const { transaction, operations, history } = load(name);
-  const movements = summarizeMovements(operations);
+  const movements = fullMovements(operations);
   const updates = decodePriceHistory(history);
   const tick = tickBefore(Date.parse(transaction.created_at) / 1000);
   const current = choosePrice(null, updates.get(tick), movements)!;
@@ -70,7 +85,7 @@ describe("transaksi asli dari PRD", () => {
 
 test("tanpa harga berikutnya, struk berstatus sementara", () => {
   const { transaction, operations, history } = load("a");
-  const movements = summarizeMovements(operations);
+  const movements = fullMovements(operations);
   const current = choosePrice(null, decodePriceHistory(history).get(1798515000), movements)!;
   expect(buildQuote(transaction, movements, current, null)).toMatchObject({
     status: "sementara",
@@ -80,8 +95,48 @@ test("tanpa harga berikutnya, struk berstatus sementara", () => {
 });
 
 test("harga oracle didahulukan dan tetap membawa hash bukti", () => {
-  const movements = summarizeMovements(load("a").operations);
+  const movements = fullMovements(load("a").operations);
   const oracle = { sent: 1n, received: 2n };
   expect(choosePrice(oracle, { proofTx: "abc", prices: {} }, movements)).toEqual({ pair: oracle, source: "oracle", proofTx: "abc" });
   expect(choosePrice(null, undefined, movements)).toBeNull();
+});
+
+describe("struk potongan saja", () => {
+  test("kasus f: 15% dari XLM, dengan nilai dolar dan bukti harga", () => {
+    const quote = cutQuoteFor("f");
+    expect(quote).toMatchObject({
+      kind: "cut_only",
+      status: "final",
+      sent: { asset: "XLM", issuer: null, amount: "1176.4705882" },
+      received: { asset: "TOKENIZATION", amount: "1000.0000000" },
+      toOthers: [{ asset: "XLM", issuer: null, amount: "176.4705882" }],
+      cutPercent: "15.0000",
+      cutUsd: "19.7586",
+      price: { tick: 1798521900, source: "riwayat" },
+    });
+    expect(quote.received.issuer).toMatch(/^GBPD/);
+    expect(quote.toOthers[0].account).toMatch(/^GABP.*5XMP$/);
+    expect(quote.price?.proofTx).toMatch(/^48b7b7bd/);
+    for (const field of ["label", "fairAmount", "costPercent", "costUsd"]) expect(quote).not.toHaveProperty(field);
+  });
+
+  test("kasus f tetap menampilkan persen saat harga tidak tersedia", () => {
+    expect(cutQuoteFor("f", false)).toMatchObject({ cutPercent: "15.0000", cutUsd: null, price: null });
+  });
+
+  test("kasus g: aset keluar tidak didukung, jadi tanpa dolar", () => {
+    expect(cutQuoteFor("g")).toMatchObject({ sent: { asset: "yXLM" }, cutPercent: "0.5000", cutUsd: null, price: null });
+  });
+
+  test("contoh keempat di beranda sama dengan hasil hitung", () => {
+    const { hash, cutPercent, cutUsd } = cutQuoteFor("f");
+    expect(EXAMPLES[3]).toMatchObject({ hash, cutPercent, cutUsd });
+  });
+});
+
+test.each([
+  ["h", "DEX_ORDER"],
+  ["j", "NO_SWAP"],
+])("kasus %s ditolak dengan alasan %s", (name, reason) => {
+  expect(() => summarizeMovements(load(name).operations)).toThrow(expect.objectContaining({ code: "UNSUPPORTED", reason }));
 });

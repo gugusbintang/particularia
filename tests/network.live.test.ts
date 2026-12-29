@@ -2,8 +2,14 @@ import { expect, test } from "vitest";
 import { ASSET_CODES } from "../lib/assets.ts";
 import { anchorQuote } from "../lib/anchor.ts";
 import { fetchAccountTransactions } from "../lib/horizon.ts";
-import { getQuote } from "../lib/quote.ts";
+import { getQuote, type FullQuote } from "../lib/quote.ts";
 import { decodePriceHistory, readOraclePrice, readPriceHistory, tickBefore } from "../lib/reflector.ts";
+
+async function fullQuote(hash: string): Promise<FullQuote> {
+  const quote = await getQuote(hash);
+  if (quote.kind !== "full") throw new Error("Expected a full receipt");
+  return quote;
+}
 
 const CASE_A = "c719a790f298d3e8a5a306b0845e42c0a2346a50ecd185efcf8fc68421fd2e4d";
 const JUNE_2026_LEDGER = 63_200_000;
@@ -28,7 +34,7 @@ test("harga berumur berbulan-bulan masih terbaca", async () => {
 });
 
 test("struk dari jaringan sama dengan data tes, dan harganya tersimpan di kontrak", async () => {
-  const quote = await getQuote(CASE_A);
+  const quote = await fullQuote(CASE_A);
   expect(quote).toMatchObject({ hash: CASE_A, costPercent: "0.5690", costUsd: "0.3181" });
   expect((await anchorQuote(quote)).state).toBe("stored");
 });
@@ -37,7 +43,7 @@ test.runIf(process.env.TESTNET_PAYER_SECRET)("harga terbaru bisa ditulis ke kont
   const tick = tickBefore(Date.now() / 1000 - 600);
   const [sent, received] = await Promise.all([readOraclePrice("XLM", tick), readOraclePrice("EURC", tick)]);
   const quote = {
-    ...(await getQuote(CASE_A)),
+    ...(await fullQuote(CASE_A)),
     received: { asset: "EURC" as const, amount: "1.0000000" },
     price: { tick, source: "oracle" as const, proofTx: null, sent: String(sent), received: String(received) },
   };

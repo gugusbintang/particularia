@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
+import { isSupported, toAssetRef } from "../lib/assets.ts";
 import { compareAnchors } from "../lib/anchor.ts";
 import { calculateCost, finalLabel } from "../lib/cost.ts";
-import { displayUsd, formatFixed, parseAmount } from "../lib/format.ts";
+import { displayCutPercent, displayCutUsd, displayUsd, formatFixed, parseAmount } from "../lib/format.ts";
 import { parseHash } from "../lib/hash.ts";
 import { langFrom } from "../lib/i18n.ts";
 import { summarizeMovements } from "../lib/movements.ts";
@@ -58,6 +59,32 @@ describe("pergerakan aset", () => {
     expect(() => summarizeMovements([])).toThrow("NO_SWAP");
   });
 
+  const fakeUsdc = { asset_issuer: "GPALSU" };
+  const cut = { type: "payment", from: "SENDER", to: "LAIN", amount: "0.5000000", asset_type: "native" };
+  const rejectedWith = (reason: string) => expect.objectContaining({ code: "UNSUPPORTED", reason });
+
+  test("token palsu berkode USDC dengan potongan tampil dengan penerbitnya", () => {
+    const movements = summarizeMovements([swap(fakeUsdc), cut]);
+    expect(movements).toMatchObject({ kind: "cut_only", received: { asset: "USDC:GPALSU" }, cut: 5_000_000n });
+    expect(isSupported(toAssetRef("USDC:GPALSU"))).toBe(false);
+    expect(isSupported(toAssetRef(`USDC:${USDC}`))).toBe(true);
+  });
+
+  test("aset tidak didukung ditolak jika tanpa potongan, untuk orang lain, atau potongannya beda aset", () => {
+    const cutInOtherAsset = { ...cut, asset_type: "credit_alphanum4", asset_code: "USDC", asset_issuer: "GPALSU" };
+    for (const operations of [[swap(fakeUsdc)], [swap({ ...fakeUsdc, to: "LAIN" })], [swap(fakeUsdc), cutInOtherAsset]]) {
+      expect(() => summarizeMovements(operations)).toThrow(rejectedWith("UNKNOWN_ASSET"));
+    }
+  });
+
+  test("panggilan kontrak dan order punya alasan sendiri, kontrak didahulukan", () => {
+    const [call, order] = [{ type: "invoke_host_function" }, { type: "manage_buy_offer" }];
+    expect(() => summarizeMovements([call])).toThrow(rejectedWith("CONTRACT_CALL"));
+    expect(() => summarizeMovements([order, call])).toThrow(rejectedWith("CONTRACT_CALL"));
+    expect(() => summarizeMovements([order])).toThrow(rejectedWith("DEX_ORDER"));
+    expect(summarizeMovements([swap(), order]).kind).toBe("full");
+  });
+
   test("beberapa penukaran dalam satu transaksi dijumlahkan", () => {
     const { sent, received } = summarizeMovements([swap(), swap()]);
     expect([sent.amount, received.amount]).toEqual([200_000_000n, 20_000_000n]);
@@ -65,7 +92,7 @@ describe("pergerakan aset", () => {
 
   test("kiriman ke orang lain memakai path payment terbesar", () => {
     const movements = summarizeMovements([swap({ to: "KECIL", source_amount: "1.0000000" }), swap({ to: "BESAR" })]);
-    expect(movements.recipient).toBe("BESAR");
+    expect(movements).toMatchObject({ kind: "full", recipient: "BESAR" });
     expect(movements.toOthers).toEqual([{ asset: "XLM", amount: 10_000_000n, account: "KECIL" }]);
   });
 });
@@ -102,4 +129,11 @@ test("bahasa mengikuti pilihan pertama browser, selain Indonesia memakai Inggris
   expect(langFrom("id-ID,id;q=0.9,en;q=0.8")).toBe("id");
   expect(langFrom("en-US,en;q=0.9,id;q=0.8")).toBe("en");
   expect(langFrom(null)).toBe("en");
+});
+
+test("potongan di bawah satu sen tidak pernah ditulis nol", () => {
+  expect(displayCutUsd("id", "0.0068")).toBe("< $0,01");
+  expect(displayCutUsd("en", "19.7586")).toBe("$19.76");
+  expect(displayCutPercent("id", "15.0000")).toBe("15,00%");
+  expect(displayCutPercent("en", "0.0012")).toBe("< 0.01%");
 });
