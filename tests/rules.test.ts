@@ -1,0 +1,97 @@
+import { describe, expect, test } from "vitest";
+import { compareAnchors } from "../lib/anchor.ts";
+import { calculateCost, finalLabel } from "../lib/cost.ts";
+import { displayUsd, formatFixed, parseAmount } from "../lib/format.ts";
+import { parseHash } from "../lib/hash.ts";
+import { summarizeMovements } from "../lib/movements.ts";
+import { isRateLimited } from "../lib/rate-limit.ts";
+import { unpackPrices } from "../lib/reflector.ts";
+
+const USDC = "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
+const PAR = { sent: 10n ** 14n, received: 10n ** 14n };
+const costOf = (received: bigint) => calculateCost(1_000_000n, received, PAR);
+
+const swap = (overrides = {}) => ({
+  type: "path_payment_strict_send",
+  from: "SENDER",
+  to: "SENDER",
+  source_amount: "10.0000000",
+  source_asset_type: "native",
+  amount: "1.0000000",
+  asset_type: "credit_alphanum4",
+  asset_code: "USDC",
+  asset_issuer: USDC,
+  ...overrides,
+});
+
+describe("label", () => {
+  test.each([
+    [1_010_000n, "wajar"],
+    [995_001n, "wajar"],
+    [995_000n, "agak_mahal"],
+    [980_000n, "agak_mahal"],
+    [979_999n, "mahal"],
+  ])("menerima %s dari 1.000.000 berarti %s", (received, label) => {
+    expect(costOf(received).label).toBe(label);
+  });
+
+  test("hasil negatif tetap ditulis negatif", () => {
+    expect(formatFixed(costOf(1_010_000n).percent, 4)).toBe("-1.0000");
+    expect(displayUsd("-0.0100")).toBe("-$0,01");
+  });
+
+  test("dua titik harga yang berbeda label menjadi di ambang", () => {
+    expect(finalLabel(costOf(995_001n), costOf(994_000n))).toBe("di_ambang");
+    expect(finalLabel(costOf(999_000n), costOf(998_000n))).toBe("wajar");
+  });
+});
+
+describe("pergerakan aset", () => {
+  test("USDC dari penerbit lain ditolak", () => {
+    expect(() => summarizeMovements([swap({ asset_issuer: "GPALSU" })])).toThrow(expect.objectContaining({ code: "UNSUPPORTED" }));
+  });
+
+  test("transaksi tanpa path payment ditolak", () => {
+    expect(() => summarizeMovements([swap({ type: "payment" })])).toThrow(/tidak berisi penukaran/);
+    expect(() => summarizeMovements([])).toThrow(/tidak berisi penukaran/);
+  });
+
+  test("beberapa penukaran dalam satu transaksi dijumlahkan", () => {
+    const { sent, received } = summarizeMovements([swap(), swap()]);
+    expect([sent.amount, received.amount]).toEqual([200_000_000n, 20_000_000n]);
+  });
+
+  test("kiriman ke orang lain memakai path payment terbesar", () => {
+    const movements = summarizeMovements([swap({ to: "KECIL", source_amount: "1.0000000" }), swap({ to: "BESAR" })]);
+    expect(movements.recipient).toBe("BESAR");
+    expect(movements.toOthers).toEqual([{ asset: "XLM", amount: 10_000_000n, account: "KECIL" }]);
+  });
+});
+
+test("hash hanya diterima jika 64 karakter heksadesimal", () => {
+  expect(parseHash(` ${"AB".repeat(32)} `)).toBe("ab".repeat(32));
+  for (const bad of ["", "ab", "g".repeat(64), "a".repeat(65), null, 5]) expect(parseHash(bad)).toBeNull();
+});
+
+test("harga dibaca sesuai bit yang menyala", () => {
+  // Indeks 5 dan 13 menyala: hanya USDC dan XLM yang punya harga.
+  expect(unpackPrices(new Uint8Array([0b0010_0000, 0b0010_0000]), [7n, 9n])).toEqual({ USDC: 7n, XLM: 9n });
+});
+
+test("status kontrak dibandingkan dengan harga mainnet", () => {
+  expect(compareAnchors([1n, 2n], [1n, 2n])).toBe("stored");
+  expect(compareAnchors([1n, 2n], [1n, 3n])).toBe("mismatch");
+  expect(compareAnchors([1n, 2n], [1n, null])).toBe("unavailable");
+});
+
+test("jumlah Stellar dibaca tanpa kehilangan angka", () => {
+  expect(parseAmount("922337203685.4775807")).toBe(9223372036854775807n);
+  expect(parseAmount("5")).toBe(50_000_000n);
+});
+
+test("permintaan ke-11 dalam satu menit ditolak, menit berikutnya diterima", () => {
+  const results = Array.from({ length: 11 }, () => isRateLimited("ip", 60_000));
+  expect(results.lastIndexOf(false)).toBe(9);
+  expect(isRateLimited("lain", 60_000)).toBe(false);
+  expect(isRateLimited("ip", 120_000)).toBe(false);
+});
