@@ -123,3 +123,7 @@ Built for **Stellar Hacks: Full Orbit**.
 | Contract source | [`contracts/price-anchor`](contracts/price-anchor/src/lib.rs) |
 | Oracle integration | [`lib/reflector.ts`](lib/reflector.ts) |
 | Cost rules | [`lib/movements.ts`](lib/movements.ts) and [`lib/cost.ts`](lib/cost.ts) |
+
+## License
+
+[MIT](LICENSE)
