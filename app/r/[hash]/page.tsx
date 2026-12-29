@@ -1,38 +1,45 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { HashForm } from "@/components/hash-form.tsx";
 import { ReceiptLoader } from "@/components/receipt-loader.tsx";
 import { displayNumber, displayUsd } from "@/lib/format.ts";
-import { INVALID_HASH_MESSAGE, parseHash } from "@/lib/hash.ts";
-import { LABEL_TEXT } from "@/lib/labels.ts";
+import { parseHash } from "@/lib/hash.ts";
+import { langFrom, TEXT, type Lang } from "@/lib/i18n.ts";
 import { getQuote } from "@/lib/quote.ts";
 
 type Props = { params: Promise<{ hash: string }> };
 
+async function requestLang() {
+  return langFrom((await headers()).get("accept-language"));
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const title = await receiptTitle((await params).hash);
+  const title = await receiptTitle((await params).hash, await requestLang());
   return { title, openGraph: { title }, robots: { index: false } };
 }
 
 /** Pratinjau tautan boleh gagal; pesan galatnya ditampilkan oleh isi halaman. */
-async function receiptTitle(input: string): Promise<string> {
+async function receiptTitle(input: string, lang: Lang): Promise<string> {
+  const text = TEXT[lang];
   const hash = parseHash(input);
-  if (!hash) return "Struk";
+  if (!hash) return text.receipt;
   try {
     const { label, costUsd, costPercent } = await getQuote(hash);
-    return `${LABEL_TEXT[label]}: biaya total ${displayUsd(costUsd)} (${displayNumber(costPercent, 2, 2)}%)`;
+    return `${text.labels[label]}: ${text.totalCost.toLowerCase()} ${displayUsd(lang, costUsd)} (${displayNumber(lang, costPercent, 2, 2)}%)`;
   } catch {
-    return "Struk belum bisa dinilai";
+    return text.receiptUnavailable;
   }
 }
 
 export default async function ReceiptPage({ params }: Props) {
   const hash = parseHash((await params).hash);
-  if (hash) return <ReceiptLoader hash={hash} />;
+  const lang = await requestLang();
+  if (hash) return <ReceiptLoader hash={hash} lang={lang} />;
   return (
     <div className="notice paper">
-      <h1>Hash tidak dikenali</h1>
-      <p>{INVALID_HASH_MESSAGE}</p>
-      <HashForm />
+      <h1>{TEXT[lang].errorTitles.INVALID_HASH}</h1>
+      <p>{TEXT[lang].errors.INVALID_HASH}</p>
+      <HashForm lang={lang} />
     </div>
   );
 }

@@ -52,7 +52,7 @@ export function getQuote(hash: string): Promise<Quote> {
 async function createQuote(hash: string): Promise<Quote> {
   const [transaction, operations] = await Promise.all([fetchTransaction(hash), fetchOperations(hash)]);
   if (!transaction.successful) {
-    throw new ReceiptError("TX_FAILED", "Transaksi ini gagal di jaringan, jadi tidak ada penukaran yang terjadi.");
+    throw new ReceiptError("TX_FAILED", "TX_FAILED");
   }
   const movements = summarizeMovements(operations);
   const prices = await resolvePrices(transaction, movements);
@@ -109,9 +109,9 @@ async function resolvePrices(transaction: Transaction, movements: Movements) {
   const next = choosePrice(nextOracle, updates.get(nextTick), movements);
 
   if ((!current || !next) && "error" in history) throw history.error;
-  if (!current) throw new ReceiptError("PRICE_NOT_FOUND", "Harga acuan untuk waktu transaksi ini belum terbit atau tidak tersedia.");
+  if (!current) throw new ReceiptError("PRICE_NOT_FOUND", "NO_PRICE");
   if (!next && Date.now() / 1000 > nextTick + NEXT_PRICE_GRACE_SECONDS) {
-    throw new ReceiptError("PRICE_NOT_FOUND", "Harga pembanding setelah transaksi ini tidak tersedia.");
+    throw new ReceiptError("PRICE_NOT_FOUND", "NO_NEXT_PRICE");
   }
   return { current, next };
 }

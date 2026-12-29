@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { Anchor } from "@/lib/anchor.ts";
 import type { ErrorCode } from "@/lib/errors.ts";
+import { TEXT, type Lang } from "@/lib/i18n.ts";
 import type { Quote } from "@/lib/quote.ts";
 import { Receipt } from "./receipt.tsx";
 
@@ -14,21 +15,17 @@ export type ReceiptData = Quote & { anchor: Anchor };
 type Failure = { code: ErrorCode; message: string };
 type State = { data?: ReceiptData; failure?: Failure };
 
-const FAILURE_TITLE: Partial<Record<ErrorCode, string>> = {
-  TX_NOT_FOUND: "Transaksi tidak ditemukan",
-  UPSTREAM_DOWN: "Data belum terbaca",
-  RATE_LIMITED: "Tunggu sebentar",
-};
 const RETRYABLE: ErrorCode[] = ["UPSTREAM_DOWN", "RATE_LIMITED", "PRICE_NOT_FOUND"];
 
-export function ReceiptLoader({ hash }: { hash: string }) {
+export function ReceiptLoader({ hash, lang }: { hash: string; lang: Lang }) {
+  const text = TEXT[lang];
   const [{ data, failure }, setState] = useState<State>({});
 
   const load = useCallback(async () => {
-    const result = await requestReceipt(hash);
+    const result = await requestReceipt(hash, lang);
     // Pengecekan ulang yang gagal tidak boleh menghapus struk yang sudah tampil.
     setState((previous) => (result.failure && previous.data ? previous : result));
-  }, [hash]);
+  }, [hash, lang]);
 
   useEffect(() => {
     void load();
@@ -41,8 +38,8 @@ export function ReceiptLoader({ hash }: { hash: string }) {
     return () => clearInterval(timer);
   }, [isProvisional, load]);
 
-  if (data) return <Receipt data={data} />;
-  if (!failure) return <Loading />;
+  if (data) return <Receipt data={data} lang={lang} />;
+  if (!failure) return <Loading lang={lang} />;
 
   const retry = () => {
     setState({});
@@ -50,27 +47,27 @@ export function ReceiptLoader({ hash }: { hash: string }) {
   };
   return (
     <div className="notice paper" role="alert">
-      <h1>{FAILURE_TITLE[failure.code] ?? "Belum bisa dinilai"}</h1>
+      <h1>{text.errorTitles[failure.code]}</h1>
       <p>{failure.message}</p>
       <div className="actions">
         {RETRYABLE.includes(failure.code) && (
           <button type="button" onClick={retry}>
-            Coba lagi
+            {text.retry}
           </button>
         )}
-        <a href={`https://stellar.expert/explorer/public/tx/${hash}`}>Lihat di explorer</a>
-        <Link href="/">Periksa hash lain</Link>
+        <a href={`https://stellar.expert/explorer/public/tx/${hash}`}>{text.viewExplorer}</a>
+        <Link href="/">{text.checkAnother}</Link>
       </div>
     </div>
   );
 }
 
-function Loading() {
-  const [message, setMessage] = useState("Membaca transaksi…");
+function Loading({ lang }: { lang: Lang }) {
+  const [message, setMessage] = useState(TEXT[lang].readingTransaction);
   useEffect(() => {
-    const timer = setTimeout(() => setMessage("Mengambil harga acuan…"), PRICE_STEP_MS);
+    const timer = setTimeout(() => setMessage(TEXT[lang].readingPrice), PRICE_STEP_MS);
     return () => clearTimeout(timer);
-  }, []);
+  }, [lang]);
   return (
     <div className="notice paper" role="status">
       <p>{message}</p>
@@ -78,7 +75,7 @@ function Loading() {
   );
 }
 
-async function requestReceipt(hash: string): Promise<State> {
+async function requestReceipt(hash: string, lang: Lang): Promise<State> {
   try {
     const response = await fetch("/api/receipt", {
       method: "POST",
@@ -88,6 +85,6 @@ async function requestReceipt(hash: string): Promise<State> {
     const body = await response.json();
     return response.ok ? { data: body } : { failure: body.error };
   } catch {
-    return { failure: { code: "UPSTREAM_DOWN", message: "Data Stellar sedang tidak bisa dibaca." } };
+    return { failure: { code: "UPSTREAM_DOWN", message: TEXT[lang].errors.UPSTREAM_DOWN } };
   }
 }

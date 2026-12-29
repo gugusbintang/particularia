@@ -3,6 +3,7 @@ import { compareAnchors } from "../lib/anchor.ts";
 import { calculateCost, finalLabel } from "../lib/cost.ts";
 import { displayUsd, formatFixed, parseAmount } from "../lib/format.ts";
 import { parseHash } from "../lib/hash.ts";
+import { langFrom } from "../lib/i18n.ts";
 import { summarizeMovements } from "../lib/movements.ts";
 import { isRateLimited } from "../lib/rate-limit.ts";
 import { unpackPrices } from "../lib/reflector.ts";
@@ -37,7 +38,8 @@ describe("label", () => {
 
   test("hasil negatif tetap ditulis negatif", () => {
     expect(formatFixed(costOf(1_010_000n).percent, 4)).toBe("-1.0000");
-    expect(displayUsd("-0.0100")).toBe("-$0,01");
+    expect(displayUsd("id", "-0.0100")).toBe("-$0,01");
+    expect(displayUsd("en", "-0.0100")).toBe("-$0.01");
   });
 
   test("dua titik harga yang berbeda label menjadi di ambang", () => {
@@ -52,8 +54,8 @@ describe("pergerakan aset", () => {
   });
 
   test("transaksi tanpa path payment ditolak", () => {
-    expect(() => summarizeMovements([swap({ type: "payment" })])).toThrow(/tidak berisi penukaran/);
-    expect(() => summarizeMovements([])).toThrow(/tidak berisi penukaran/);
+    expect(() => summarizeMovements([swap({ type: "payment" })])).toThrow("NO_SWAP");
+    expect(() => summarizeMovements([])).toThrow("NO_SWAP");
   });
 
   test("beberapa penukaran dalam satu transaksi dijumlahkan", () => {
@@ -94,4 +96,10 @@ test("permintaan ke-11 dalam satu menit ditolak, menit berikutnya diterima", () 
   expect(results.lastIndexOf(false)).toBe(9);
   expect(isRateLimited("lain", 60_000)).toBe(false);
   expect(isRateLimited("ip", 120_000)).toBe(false);
+});
+
+test("bahasa mengikuti pilihan pertama browser, selain Indonesia memakai Inggris", () => {
+  expect(langFrom("id-ID,id;q=0.9,en;q=0.8")).toBe("id");
+  expect(langFrom("en-US,en;q=0.9,id;q=0.8")).toBe("en");
+  expect(langFrom(null)).toBe("en");
 });

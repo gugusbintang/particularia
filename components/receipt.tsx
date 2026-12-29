@@ -1,92 +1,77 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { AnchorState } from "@/lib/anchor.ts";
-import type { Label } from "@/lib/cost.ts";
-import { displayNumber, displayUsd, shorten } from "@/lib/format.ts";
-import { LABEL_TEXT } from "@/lib/labels.ts";
+import { displayNumber, displayTime, displayUsd, shorten } from "@/lib/format.ts";
+import { TEXT, type Lang } from "@/lib/i18n.ts";
 import type { ReceiptData } from "./receipt-loader.tsx";
 import { ShareActions } from "./share-actions.tsx";
 
 const EXPLORER = "https://stellar.expert/explorer";
 
-const LABEL_NOTE: Record<Label, string> = {
-  wajar: "Biaya totalnya di bawah 0,5% dari nilai wajar.",
-  agak_mahal: "Biaya totalnya antara 0,5% dan 2% dari nilai wajar.",
-  mahal: "Biaya totalnya di atas 2% dari nilai wajar.",
-  di_ambang: "Harga sebelum dan sesudah transaksi memberi label yang berbeda.",
-  sementara: "Menunggu harga berikutnya terbit. Struk ini dicek ulang tiap 30 detik.",
-};
-
-const ANCHOR_NOTE: Record<AnchorState, string> = {
-  stored: "Tersimpan di kontrak",
-  unavailable: "Belum tersimpan di kontrak",
-  mismatch: "Harga di kontrak testnet berbeda dari mainnet",
-};
-
-export function Receipt({ data }: { data: ReceiptData }) {
+export function Receipt({ data, lang }: { data: ReceiptData; lang: Lang }) {
+  const text = TEXT[lang];
   const { sent, received, fairAmount, toOthers, recipient, price, anchor, label } = data;
   return (
     <article className="paper receipt">
       <p className="receipt-brand">Particularia</p>
       <p className="receipt-meta">
-        {displayTime(data.createdAt)}
+        {displayTime(lang, data.createdAt)}
         <br />
         <a href={`${EXPLORER}/public/tx/${data.hash}`}>{shorten(data.hash)}</a>
       </p>
 
       <h1>
-        <span>Biaya total</span>
-        <b>{displayUsd(data.costUsd)}</b>
-        <span>{displayNumber(data.costPercent, 2, 4)}% dari nilai wajar</span>
+        <span>{text.totalCost}</span>
+        <b>{displayUsd(lang, data.costUsd)}</b>
+        <span>{displayNumber(lang, data.costPercent, 2, 4)}% {text.ofFairValue}</span>
       </h1>
-      <p className={`stamp ${label}`}>{LABEL_TEXT[label]}</p>
-      <p className="receipt-note">{LABEL_NOTE[label]}</p>
+      <p className={`stamp ${label}`}>{text.labels[label]}</p>
+      <p className="receipt-note">{text.labelNotes[label]}</p>
 
-      <Rows title="Rincian">
-        <Row name="Total keluar" value={money(sent)} />
+      <Rows title={text.details}>
+        <Row name={text.totalSent} value={money(lang, sent)} />
         {toOthers.map((transfer) => (
           <Row
             key={`${transfer.account}${transfer.amount}`}
             name={
               <>
-                Dikirim ke akun lain
-                <small>{shorten(transfer.account)}, termasuk dalam total</small>
+                {text.sentToOthers}
+                <small>{shorten(transfer.account)}{`, ${text.includedInTotal}`}</small>
               </>
             }
-            value={money(transfer)}
+            value={money(lang, transfer)}
           />
         ))}
-        <Row name="Nilai wajar" value={money({ asset: received.asset, amount: fairAmount })} />
+        <Row name={text.fairValue} value={money(lang, { asset: received.asset, amount: fairAmount })} />
         <Row
           name={
             <>
-              Diterima
-              {recipient && <small>oleh {shorten(recipient)}</small>}
+              {text.received}
+              {recipient && <small>{text.receivedBy} {shorten(recipient)}</small>}
             </>
           }
-          value={money(received)}
+          value={money(lang, received)}
         />
       </Rows>
 
-      <Rows title={`Kurs, ${received.asset} per ${sent.asset}`}>
-        <Row name="Kurs kamu" value={rate(received.amount, sent.amount)} />
-        <Row name="Kurs acuan" value={rate(fairAmount, sent.amount)} />
-        {data.range.length > 1 && <Row name="Rentang biaya total" value={data.range.map((p) => `${displayNumber(p, 2, 4)}%`).join(" – ")} />}
-        <Row name="Biaya jaringan, terpisah" value={money({ asset: "XLM", amount: data.networkFee })} />
+      <Rows title={`${text.rate}, ${received.asset} ${text.per} ${sent.asset}`}>
+        <Row name={text.yourRate} value={rate(lang, received.amount, sent.amount)} />
+        <Row name={text.referenceRate} value={rate(lang, fairAmount, sent.amount)} />
+        {data.range.length > 1 && <Row name={text.costRange} value={data.range.map((p) => `${displayNumber(lang, p, 2, 4)}%`).join(" – ")} />}
+        <Row name={text.networkFee} value={money(lang, { asset: "XLM", amount: data.networkFee })} />
       </Rows>
 
-      <Rows title="Sumber harga">
-        <Row name="Reflector" value={displayTime(new Date(price.tick * 1000).toISOString())} />
+      <Rows title={text.priceSource}>
+        <Row name="Reflector" value={displayTime(lang, new Date(price.tick * 1000).toISOString())} />
         {price.proofTx && (
-          <Row name="Bukti harga" value={<a href={`${EXPLORER}/public/tx/${price.proofTx}`}>{shorten(price.proofTx)}</a>} />
+          <Row name={text.priceProof} value={<a href={`${EXPLORER}/public/tx/${price.proofTx}`}>{shorten(price.proofTx)}</a>} />
         )}
-        <Row name={ANCHOR_NOTE[anchor.state]} value={<a href={`${EXPLORER}/testnet/contract/${anchor.contractId}`}>{shorten(anchor.contractId)}</a>} />
+        <Row name={text.anchors[anchor.state]} value={<a href={`${EXPLORER}/testnet/contract/${anchor.contractId}`}>{shorten(anchor.contractId)}</a>} />
       </Rows>
 
-      <p className="receipt-note">Biaya di luar Stellar tidak termasuk.</p>
-      <ShareActions hash={data.hash} />
+      <p className="receipt-note">{text.outsideStellar}</p>
+      <ShareActions hash={data.hash} lang={lang} />
       <Link href="/" className="again">
-        Periksa hash lain
+        {text.checkAnother}
       </Link>
     </article>
   );
@@ -110,14 +95,10 @@ function Row({ name, value }: { name: ReactNode; value: ReactNode }) {
   );
 }
 
-function money({ asset, amount }: { asset: string; amount: string }) {
-  return `${displayNumber(amount, 2)}\u00a0${asset}`;
+function money(lang: Lang, { asset, amount }: { asset: string; amount: string }) {
+  return `${displayNumber(lang, amount, 2)}\u00a0${asset}`;
 }
 
-function rate(received: string, sent: string) {
-  return displayNumber(String(Number(received) / Number(sent)), 6, 6);
-}
-
-function displayTime(iso: string) {
-  return `${new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" })} WIB`;
+function rate(lang: Lang, received: string, sent: string) {
+  return displayNumber(lang, String(Number(received) / Number(sent)), 6, 6);
 }

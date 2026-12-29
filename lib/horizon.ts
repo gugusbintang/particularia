@@ -53,7 +53,7 @@ async function getJson<T>(path: string): Promise<T> {
     throw upstreamDown(error);
   }
   if (response.status === 404) {
-    throw new ReceiptError("TX_NOT_FOUND", "Transaksi tidak ada di mainnet. Cek lagi hash-nya.");
+    throw new ReceiptError("TX_NOT_FOUND", "TX_NOT_FOUND");
   }
   if (!response.ok) throw upstreamDown(`${response.status} ${path}`);
   return response.json();

@@ -58,8 +58,12 @@ describe("transaksi asli dari PRD", () => {
 
   test("contoh di beranda sama dengan hasil hitung", () => {
     for (const [i, name] of ["a", "c", "d"].entries()) {
-      const { hash, label, costUsd } = quoteFor(name);
+      const { hash, label, costUsd, sent, received } = quoteFor(name);
       expect(EXAMPLES[i]).toMatchObject({ hash, label, costUsd });
+      expect(EXAMPLES[i].sent.asset).toBe(sent.asset);
+      expect(Number(EXAMPLES[i].sent.amount)).toBeCloseTo(Number(sent.amount), 1);
+      expect(EXAMPLES[i].received.asset).toBe(received.asset);
+      expect(Number(EXAMPLES[i].received.amount)).toBeCloseTo(Number(received.amount), 1);
     }
   });
 });

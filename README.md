@@ -35,11 +35,11 @@ Particularia shows the second number, in dollars, with a plain label.
 
    | Label | Meaning |
    |---|---|
-   | Wajar (fair) | Below 0.5% |
-   | Agak mahal (a bit expensive) | 0.5% to 2% |
-   | Mahal (expensive) | Above 2% |
-   | Di ambang (borderline) | The two prices give different labels |
-   | Sementara (provisional) | The next price is not published yet; the receipt updates by itself |
+   | Fair | Below 0.5% |
+   | A bit high | 0.5% to 2% |
+   | Expensive | Above 2% |
+   | Borderline | The two prices give different labels |
+   | Provisional | The next price is not published yet; the receipt updates by itself |
 
 5. **Anchor the price.** A Soroban contract reads the price directly from the oracle and stores it. Callers choose only the asset and the time. They can never send a price.
 
@@ -52,9 +52,10 @@ Particularia shows the second number, in dollars, with a plain label.
 - **Swaps and transfers:** works when you swap for yourself or send to someone else.
 - **Proof for every price:** each receipt links to the Reflector transaction and the contract.
 - **A link for every receipt:** open `/r/{hash}` directly. The link preview shows the label and the total cost.
-- **"Lihat struk" button for wallets:** copy one line of HTML and add it to any app.
+- **"View receipt" button for wallets:** copy one line of HTML and add it to any app.
 - **Genuine assets only:** XLM, USDC and EURC are checked by code and issuer, so a fake token with the same name is rejected.
 - **An open price contract:** other Soroban contracts can call `get(asset, timestamp)` to read stored prices.
+- **English and Indonesian:** the app follows the browser language.
 - **An API:** send `POST /api/receipt` with `{"hash": "…"}` to get the full receipt as JSON.
 
 ## Tech stack

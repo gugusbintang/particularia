@@ -1,5 +1,5 @@
 import { assetName, supportedAsset, type AssetCode } from "./assets.ts";
-import { ReceiptError } from "./errors.ts";
+import { ReceiptError, type ErrorReason } from "./errors.ts";
 import { parseAmount } from "./format.ts";
 import type { Operation, PaymentOperation } from "./horizon.ts";
 
@@ -19,7 +19,7 @@ type Leg = { from: string; to: string; paid: Omit<Transfer, "account">; got: Omi
 export function summarizeMovements(operations: Operation[]): Movements {
   const legs = operations.filter(isPayment).map(toLeg);
   const sender = legs.find((leg) => leg.isPath)?.from;
-  if (!sender) throw unsupported("Transaksi ini tidak berisi penukaran aset.");
+  if (!sender) throw unsupported("NO_SWAP");
 
   const balance = new Map<string, bigint>();
   const change = (asset: string, amount: bigint) => balance.set(asset, (balance.get(asset) ?? 0n) + amount);
@@ -36,11 +36,11 @@ export function summarizeMovements(operations: Operation[]): Movements {
   if (delivery) incoming.push([delivery.got.asset, delivery.got.amount]);
 
   if (outgoing.length !== 1 || incoming.length !== 1) {
-    throw unsupported("Struk hanya bisa dibuat jika ada tepat satu aset keluar dan satu aset diterima.");
+    throw unsupported("NOT_ONE_TO_ONE");
   }
   const [[sentId, sentAmount]] = outgoing;
   const [[receivedId, receivedAmount]] = incoming;
-  if (sentId === receivedId) throw unsupported("Aset yang keluar dan diterima sama, jadi tidak ada kurs yang bisa dinilai.");
+  if (sentId === receivedId) throw unsupported("SAME_ASSET");
 
   return {
     sent: { asset: requireSupported(sentId), amount: -sentAmount },
@@ -82,10 +82,10 @@ function largestPathPayment(legs: Leg[]): Leg | undefined {
 
 function requireSupported(id: string): AssetCode {
   const asset = supportedAsset(id);
-  if (!asset) throw unsupported(`${assetName(id)} dari penerbit ini belum didukung. Aset yang didukung: XLM, USDC, dan EURC.`);
+  if (!asset) throw unsupported("UNKNOWN_ASSET");
   return asset;
 }
 
-function unsupported(reason: string) {
+function unsupported(reason: ErrorReason) {
   return new ReceiptError("UNSUPPORTED", reason);
 }

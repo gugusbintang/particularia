@@ -10,11 +10,23 @@ export const ERROR_STATUS = {
 
 export type ErrorCode = keyof typeof ERROR_STATUS;
 
+/** Alasan yang lebih rinci dari kode galat; teksnya ada di i18n.ts. */
+export type ErrorReason =
+  | Exclude<ErrorCode, "UNSUPPORTED" | "PRICE_NOT_FOUND">
+  | "NO_SWAP"
+  | "NOT_ONE_TO_ONE"
+  | "SAME_ASSET"
+  | "UNKNOWN_ASSET"
+  | "NO_PRICE"
+  | "NO_NEXT_PRICE";
+
 export class ReceiptError extends Error {
   readonly code: ErrorCode;
+  readonly reason: ErrorReason;
 
-  constructor(code: ErrorCode, message: string) {
-    super(message);
+  constructor(code: ErrorCode, reason: ErrorReason) {
+    super(reason);
     this.code = code;
+    this.reason = reason;
   }
 }
