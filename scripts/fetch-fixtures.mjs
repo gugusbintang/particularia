@@ -9,6 +9,10 @@ const CASES = {
   c: "93b44bce57a9e0f79a9dca34897005a5691ef44cc8cf3d90f3aa8e0c7d024bfd",
   d: "4e5c722ef15dd8cb608925ce0c7a533ff7a6073d5e98904ed4a5e5fe6adac4c1",
   e: "d99cf42920a82344d14eb0844bcbd50b518c03fd1241ee550df9e20c7ac8faa6",
+  f: "e4ce8bb36858a8010ac5bc73bdb72e51496fb0004e9d0bc966dccfddff4ff6b7",
+  g: "4514dd9d9d15e3d12451f0b41e397f2347f2bdcf2b3cf1098e65a9fbec5f548f",
+  h: "f28ce01752eb2b4ffe9bcaa5f62a76f95c99e2c1b80a68c3c7744c86383c533e",
+  j: "1bda1b7ba95e24a623b5a82edf65ec7aee9d78044fafe4d1fe6f838efd2c07e5",
 };
 
 const get = async (path) => {

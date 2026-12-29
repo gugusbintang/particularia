@@ -14,6 +14,8 @@ export type ErrorCode = keyof typeof ERROR_STATUS;
 export type ErrorReason =
   | Exclude<ErrorCode, "UNSUPPORTED" | "PRICE_NOT_FOUND">
   | "NO_SWAP"
+  | "CONTRACT_CALL"
+  | "DEX_ORDER"
   | "NOT_ONE_TO_ONE"
   | "SAME_ASSET"
   | "UNKNOWN_ASSET"

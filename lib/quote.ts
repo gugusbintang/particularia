@@ -1,9 +1,9 @@
-import type { AssetCode } from "./assets.ts";
-import { calculateCost, finalLabel, type Label, type PricePair } from "./cost.ts";
+import { isSupported, supportedAsset, toAssetRef, type AssetCode, type AssetRef } from "./assets.ts";
+import { calculateCost, calculateCut, finalLabel, type Label, type PricePair } from "./cost.ts";
 import { ReceiptError } from "./errors.ts";
 import { formatAmount, formatFixed } from "./format.ts";
 import { fetchOperations, fetchTransaction, type Transaction } from "./horizon.ts";
-import { summarizeMovements, type Movements } from "./movements.ts";
+import { summarizeMovements, type CutMovements, type FullMovements } from "./movements.ts";
 import { readOraclePrice, readPriceHistory, tickAfter, tickBefore, type PriceUpdate } from "./reflector.ts";
 
 /** Batas menunggu titik harga berikutnya sebelum dianggap memang tidak terbit. */
@@ -12,7 +12,8 @@ const MAX_CACHED_QUOTES = 500;
 
 type Amount = { asset: AssetCode; amount: string };
 
-export type Quote = {
+export type FullQuote = {
+  kind: "full";
   hash: string;
   createdAt: string;
   status: "final" | "sementara";
@@ -29,7 +30,27 @@ export type Quote = {
   price: { tick: number; source: PriceSource; proofTx: string | null; sent: string; received: string };
 };
 
+type AssetAmount = AssetRef & { amount: string };
+
+/** Shows only what was sent to other accounts. It has no label or total cost, because the rate is unknown. */
+export type CutQuote = {
+  kind: "cut_only";
+  hash: string;
+  createdAt: string;
+  status: "final";
+  sent: AssetAmount;
+  received: AssetAmount;
+  toOthers: (AssetAmount & { account: string })[];
+  cutPercent: string;
+  cutUsd: string | null;
+  networkFee: string;
+  price: { tick: number; source: PriceSource; proofTx: string | null } | null;
+};
+
+export type Quote = FullQuote | CutQuote;
+
 type PriceSource = "oracle" | "riwayat";
+export type CutPrice = { value: bigint; source: PriceSource; proofTx: string | null };
 export type ResolvedPrice = { pair: PricePair; source: PriceSource; proofTx: string | null };
 
 const cache = new Map<string, Promise<Quote>>();
@@ -43,10 +64,16 @@ export function getQuote(hash: string): Promise<Quote> {
   cache.set(hash, pending);
   if (cache.size > MAX_CACHED_QUOTES) cache.delete(cache.keys().next().value!);
   pending.then(
-    (quote) => quote.status === "sementara" && cache.delete(hash),
+    (quote) => isComplete(quote) || cache.delete(hash),
     () => cache.delete(hash),
   );
   return pending;
+}
+
+/** Incomplete receipts are not cached, so a price published later can still show up. */
+function isComplete(quote: Quote): boolean {
+  if (quote.kind === "full") return quote.status === "final";
+  return quote.price !== null || !isSupported(quote.sent);
 }
 
 async function createQuote(hash: string): Promise<Quote> {
@@ -55,20 +82,24 @@ async function createQuote(hash: string): Promise<Quote> {
     throw new ReceiptError("TX_FAILED", "TX_FAILED");
   }
   const movements = summarizeMovements(operations);
+  if (movements.kind === "cut_only") {
+    return buildCutQuote(transaction, movements, await resolveCutPrice(transaction, movements.sent.asset));
+  }
   const prices = await resolvePrices(transaction, movements);
   return buildQuote(transaction, movements, prices.current, prices.next);
 }
 
 export function buildQuote(
   transaction: Transaction,
-  { sent, received, recipient, toOthers }: Movements,
+  { sent, received, recipient, toOthers }: FullMovements,
   current: ResolvedPrice,
   next: ResolvedPrice | null,
-): Quote {
+): FullQuote {
   const cost = calculateCost(sent.amount, received.amount, current.pair);
   const nextCost = next && calculateCost(sent.amount, received.amount, next.pair);
   const percents = nextCost ? [cost.percent, nextCost.percent] : [cost.percent];
   return {
+    kind: "full",
     hash: transaction.hash,
     createdAt: transaction.created_at,
     status: next ? "final" : "sementara",
@@ -92,11 +123,33 @@ export function buildQuote(
   };
 }
 
+export function buildCutQuote(transaction: Transaction, movements: CutMovements, price: CutPrice | null): CutQuote {
+  const { sent, received, toOthers, cut } = movements;
+  const { percent, usd } = calculateCut(sent.amount, cut, price?.value ?? null);
+  return {
+    kind: "cut_only",
+    hash: transaction.hash,
+    createdAt: transaction.created_at,
+    status: "final",
+    sent: toAssetAmount(sent),
+    received: toAssetAmount(received),
+    toOthers: toOthers.map((transfer) => ({ ...toAssetAmount(transfer), account: transfer.account })),
+    cutPercent: formatFixed(percent, 4),
+    cutUsd: usd === null ? null : formatFixed(usd, 4),
+    networkFee: formatAmount(BigInt(transaction.fee_charged)),
+    price: price && { tick: transactionTick(transaction), source: price.source, proofTx: price.proofTx },
+  };
+}
+
+function toAssetAmount({ asset, amount }: { asset: string; amount: bigint }): AssetAmount {
+  return { ...toAssetRef(asset), amount: formatAmount(amount) };
+}
+
 function transactionTick(transaction: Transaction): number {
   return tickBefore(Date.parse(transaction.created_at) / 1000);
 }
 
-async function resolvePrices(transaction: Transaction, movements: Movements) {
+async function resolvePrices(transaction: Transaction, movements: FullMovements) {
   const tick = transactionTick(transaction);
   const nextTick = tickAfter(tick);
   const [history, currentOracle, nextOracle] = await Promise.all([
@@ -116,8 +169,29 @@ async function resolvePrices(transaction: Transaction, movements: Movements) {
   return { current, next };
 }
 
+/** The percentage needs no price, so a missing price only hides the dollar value. */
+async function resolveCutPrice(transaction: Transaction, sentId: string): Promise<CutPrice | null> {
+  const asset = supportedAsset(sentId);
+  if (!asset) return null;
+
+  const tick = transactionTick(transaction);
+  const [oracle, history] = await Promise.allSettled([readOraclePrice(asset, tick), readPriceHistory(transaction.ledger)]);
+  for (const result of [oracle, history]) {
+    if (result.status === "rejected") console.warn("Price source unavailable:", result.reason);
+  }
+  const update = history.status === "fulfilled" ? history.value.get(tick) : undefined;
+  return chooseCutPrice(oracle.status === "fulfilled" ? oracle.value : null, update, asset);
+}
+
+export function chooseCutPrice(oracle: bigint | null, update: PriceUpdate | undefined, asset: AssetCode): CutPrice | null {
+  const proofTx = update?.proofTx ?? null;
+  if (oracle) return { value: oracle, source: "oracle", proofTx };
+  const value = update?.prices[asset];
+  return value ? { value, source: "riwayat", proofTx } : null;
+}
+
 /** Oracle yang tidak menjawab bukan kegagalan, karena harga yang sama ada di riwayat ledger. */
-async function readOraclePair({ sent, received }: Movements, tick: number): Promise<PricePair | null> {
+async function readOraclePair({ sent, received }: FullMovements, tick: number): Promise<PricePair | null> {
   try {
     const [sentPrice, receivedPrice] = await Promise.all([
       readOraclePrice(sent.asset, tick),
@@ -133,7 +207,7 @@ async function readOraclePair({ sent, received }: Movements, tick: number): Prom
 export function choosePrice(
   oracle: PricePair | null,
   update: PriceUpdate | undefined,
-  { sent, received }: Pick<Movements, "sent" | "received">,
+  { sent, received }: Pick<FullMovements, "sent" | "received">,
 ): ResolvedPrice | null {
   const proofTx = update?.proofTx ?? null;
   if (oracle) return { pair: oracle, source: "oracle", proofTx };

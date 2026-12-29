@@ -1,11 +1,12 @@
-import { assetName, supportedAsset, type AssetCode } from "./assets.ts";
+import { supportedAsset, toAssetRef, type AssetCode } from "./assets.ts";
 import { ReceiptError, type ErrorReason } from "./errors.ts";
 import { parseAmount } from "./format.ts";
 import type { Operation, PaymentOperation } from "./horizon.ts";
 
 export type Transfer = { asset: string; amount: bigint; account: string };
 
-export type Movements = {
+export type FullMovements = {
+  kind: "full";
   sent: { asset: AssetCode; amount: bigint };
   received: { asset: AssetCode; amount: bigint };
   /** Akun penerima jika hasil penukaran tidak kembali ke pengirim. */
@@ -13,13 +14,25 @@ export type Movements = {
   toOthers: Transfer[];
 };
 
+/** A swap where at least one asset has no reference price. Assets are full ids, not codes. */
+export type CutMovements = {
+  kind: "cut_only";
+  sent: { asset: string; amount: bigint };
+  received: { asset: string; amount: bigint };
+  toOthers: Transfer[];
+  /** Total sent to other accounts, in the sent asset. */
+  cut: bigint;
+};
+
+export type Movements = FullMovements | CutMovements;
+
 type Leg = { from: string; to: string; paid: Omit<Transfer, "account">; got: Omit<Transfer, "account">; isPath: boolean };
 
 /** Merangkum satu transaksi menjadi satu aset keluar dan satu aset diterima dari sudut pandang pengirim. */
 export function summarizeMovements(operations: Operation[]): Movements {
   const legs = operations.filter(isPayment).map(toLeg);
   const sender = legs.find((leg) => leg.isPath)?.from;
-  if (!sender) throw unsupported("NO_SWAP");
+  if (!sender) throw unsupported(reasonWithoutSwap(operations));
 
   const balance = new Map<string, bigint>();
   const change = (asset: string, amount: bigint) => balance.set(asset, (balance.get(asset) ?? 0n) + amount);
@@ -42,14 +55,44 @@ export function summarizeMovements(operations: Operation[]): Movements {
   const [[receivedId, receivedAmount]] = incoming;
   if (sentId === receivedId) throw unsupported("SAME_ASSET");
 
+  const toOthers = outbound
+    .filter((leg) => leg !== delivery)
+    .map((leg) => ({ asset: leg.paid.asset, amount: leg.paid.amount, account: leg.to }));
+  const sent = { asset: sentId, amount: -sentAmount };
+  const received = { asset: receivedId, amount: receivedAmount };
+
+  const sentCode = supportedAsset(sentId);
+  const receivedCode = supportedAsset(receivedId);
+  if (!sentCode || !receivedCode) {
+    if (delivery) throw unsupported("UNKNOWN_ASSET");
+    return { kind: "cut_only", sent, received, toOthers, cut: totalCut(sent, toOthers) };
+  }
   return {
-    sent: { asset: requireSupported(sentId), amount: -sentAmount },
-    received: { asset: requireSupported(receivedId), amount: receivedAmount },
+    kind: "full",
+    sent: { ...sent, asset: sentCode },
+    received: { ...received, asset: receivedCode },
     recipient: delivery?.to ?? null,
-    toOthers: outbound
-      .filter((leg) => leg !== delivery)
-      .map((leg) => ({ asset: assetName(leg.paid.asset), amount: leg.paid.amount, account: leg.to })),
+    toOthers: toOthers.map((transfer) => ({ ...transfer, asset: toAssetRef(transfer.asset).asset })),
   };
+}
+
+/**
+ * The cut is a share of the sent asset, so it only makes sense when every transfer uses that asset.
+ * Without a cut there is nothing to show: a "0%" receipt would look free although the rate is unknown.
+ */
+function totalCut(sent: { asset: string; amount: bigint }, toOthers: Transfer[]): bigint {
+  const cut = toOthers.reduce((sum, transfer) => sum + transfer.amount, 0n);
+  const isShareOfSent = toOthers.every((transfer) => transfer.asset === sent.asset) && cut <= sent.amount;
+  if (cut === 0n || !isShareOfSent) throw unsupported("UNKNOWN_ASSET");
+  return cut;
+}
+
+const ORDER_TYPES = ["manage_sell_offer", "manage_buy_offer", "create_passive_sell_offer"];
+
+function reasonWithoutSwap(operations: Operation[]): ErrorReason {
+  if (operations.some(({ type }) => type === "invoke_host_function")) return "CONTRACT_CALL";
+  if (operations.some(({ type }) => ORDER_TYPES.includes(type))) return "DEX_ORDER";
+  return "NO_SWAP";
 }
 
 const PAYMENT_TYPES = ["payment", "path_payment_strict_send", "path_payment_strict_receive"];
@@ -78,12 +121,6 @@ function largestPathPayment(legs: Leg[]): Leg | undefined {
   return legs
     .filter((leg) => leg.isPath)
     .reduce<Leg | undefined>((max, leg) => (max && max.paid.amount >= leg.paid.amount ? max : leg), undefined);
-}
-
-function requireSupported(id: string): AssetCode {
-  const asset = supportedAsset(id);
-  if (!asset) throw unsupported("UNKNOWN_ASSET");
-  return asset;
 }
 
 function unsupported(reason: ErrorReason) {

@@ -28,6 +28,14 @@ export function calculateCost(sent: bigint, received: bigint, price: PricePair):
   };
 }
 
+/** Percent and dollars use 4 decimals. Dollars are null without a price for the sent asset. */
+export function calculateCut(sent: bigint, cut: bigint, sentPrice: bigint | null) {
+  return {
+    percent: divideRounded(cut * 1_000_000n, sent),
+    usd: sentPrice === null ? null : divideRounded(cut * sentPrice * 10_000n, PRICE_SCALE * AMOUNT_SCALE),
+  };
+}
+
 /** Label dibandingkan dari nilai utuh, bukan dari persen yang sudah dibulatkan. */
 function labelFor(lostValue: bigint, fairValue: bigint): CostLabel {
   if (lostValue * 1000n < fairValue * 5n) return "wajar";

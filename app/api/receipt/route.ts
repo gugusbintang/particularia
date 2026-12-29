@@ -17,7 +17,8 @@ export async function POST(request: Request) {
     if (isRateLimited(client)) throw new ReceiptError("RATE_LIMITED", "RATE_LIMITED");
 
     const quote = await getQuote(hash);
-    return Response.json({ ...quote, anchor: await anchorQuote(quote) });
+    const anchor = quote.kind === "full" ? await anchorQuote(quote) : null;
+    return Response.json({ ...quote, anchor });
   } catch (error) {
     return errorResponse(error, langFrom(request.headers.get("accept-language")));
   }

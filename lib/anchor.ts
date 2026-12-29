@@ -2,7 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { Keypair, Networks, nativeToScVal, rpc } from "@stellar/stellar-sdk";
 import type { AssetCode } from "./assets.ts";
 import { UPSTREAM_TIMEOUT_MS } from "./http.ts";
-import type { Quote } from "./quote.ts";
+import type { FullQuote } from "./quote.ts";
 import { buildCall, readContract, type PriceData } from "./soroban.ts";
 
 const CONTRACT_ID = process.env.ANCHOR_CONTRACT_ID ?? "CDWUXLOGCECWVNMI4QHD4CUVXL5K4BGEWFCR4UDBMR4HG6F64UYX44KJ";
@@ -25,7 +25,7 @@ export type AnchorState = "stored" | "unavailable" | "mismatch";
 export type Anchor = { state: AnchorState; contractId: string };
 
 /** Menyimpan kedua harga acuan di kontrak testnet. Kegagalan di sini tidak boleh menggagalkan struk. */
-export async function anchorQuote({ sent, received, price }: Quote): Promise<Anchor> {
+export async function anchorQuote({ sent, received, price }: FullQuote): Promise<Anchor> {
   const references = [
     { asset: sent.asset, expected: BigInt(price.sent) },
     { asset: received.asset, expected: BigInt(price.received) },

@@ -60,7 +60,7 @@ button:hover { background: var(--ink); color: var(--yellow); }
 .hash-form button:hover { background: #000; }
 .form-error { min-height: 1.6em; margin-top: 6px; color: #8f0f1c; font-weight: 600; }
 
-.examples { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.examples { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; }
 .examples a { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 22px 20px; text-decoration: none; font: 15px/1.5 var(--font-mono), monospace; }
 .examples a:hover strong { text-decoration: underline; }
 .examples strong { font: 700 18px/1.25 var(--font-sans), sans-serif; }
@@ -76,6 +76,9 @@ button:hover { background: var(--ink); color: var(--yellow); }
 .receipt h1 b { font: 800 52px/1 var(--font-sans), sans-serif; font-stretch: 115%; }
 .stamp { width: fit-content; margin: 22px auto 18px; padding: 6px 18px; border: 4px solid currentColor; font: 800 28px/1.1 var(--font-sans), sans-serif; font-stretch: 115%; transform: rotate(-4deg); }
 .agak_mahal, .mahal { color: var(--red); }
+.receipt h1 .cut-amount { font-size: 34px; }
+.cut-amount span, .issuer { white-space: nowrap; }
+.unrated { font-size: 22px; }
 .receipt-note { text-align: center; font-size: 14px; }
 .rows { margin-block: 20px; padding-top: 16px; border-top: 2px dashed var(--ink); }
 .rows h2 { margin-bottom: 8px; font: 700 16px/1.3 var(--font-sans), sans-serif; }

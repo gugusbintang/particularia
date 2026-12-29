@@ -31,6 +31,19 @@ export function displayUsd(lang: Lang, text: string): string {
   return text.startsWith("-") ? `-$${amount}` : `$${amount}`;
 }
 
+/** Two decimals. Tiny amounts are shown as "< 0.01", never as zero. */
+export function displayCutPercent(lang: Lang, text: string): string {
+  return `${displayAtLeastCent(lang, text, "")}%`;
+}
+
+export function displayCutUsd(lang: Lang, text: string): string {
+  return displayAtLeastCent(lang, text, "$");
+}
+
+function displayAtLeastCent(lang: Lang, text: string, prefix: string): string {
+  return Number(text) < 0.01 ? `< ${prefix}${displayNumber(lang, "0.01", 2, 2)}` : `${prefix}${displayNumber(lang, text, 2, 2)}`;
+}
+
 export function shorten(id: string): string {
   return `${id.slice(0, 4)}…${id.slice(-4)}`;
 }

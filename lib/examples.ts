@@ -23,4 +23,12 @@ export const EXAMPLES = [
     received: { asset: "XLM", amount: "45.28" },
     costUsd: "0.0068",
   },
+  {
+    hash: "e4ce8bb36858a8010ac5bc73bdb72e51496fb0004e9d0bc966dccfddff4ff6b7",
+    kind: "largeCut",
+    sent: { asset: "XLM", amount: "1176.47" },
+    received: { asset: "TOKENIZATION", amount: "1000" },
+    cutPercent: "15.0000",
+    cutUsd: "19.7586",
+  },
 ] as const;

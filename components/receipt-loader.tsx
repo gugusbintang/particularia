@@ -5,15 +5,17 @@ import { useCallback, useEffect, useState } from "react";
 import type { Anchor } from "@/lib/anchor.ts";
 import type { ErrorCode } from "@/lib/errors.ts";
 import { TEXT, type Lang } from "@/lib/i18n.ts";
-import type { Quote } from "@/lib/quote.ts";
+import type { CutQuote, FullQuote } from "@/lib/quote.ts";
+import { CutReceipt } from "./cut-receipt.tsx";
 import { Receipt } from "./receipt.tsx";
 
 const PRICE_STEP_MS = 1_500;
 const RECHECK_MS = 30_000;
 
-export type ReceiptData = Quote & { anchor: Anchor };
+export type ReceiptData = FullQuote & { anchor: Anchor };
+type AnyReceipt = ReceiptData | (CutQuote & { anchor: null });
 type Failure = { code: ErrorCode; message: string };
-type State = { data?: ReceiptData; failure?: Failure };
+type State = { data?: AnyReceipt; failure?: Failure };
 
 const RETRYABLE: ErrorCode[] = ["UPSTREAM_DOWN", "RATE_LIMITED", "PRICE_NOT_FOUND"];
 
@@ -38,6 +40,7 @@ export function ReceiptLoader({ hash, lang }: { hash: string; lang: Lang }) {
     return () => clearInterval(timer);
   }, [isProvisional, load]);
 
+  if (data?.kind === "cut_only") return <CutReceipt data={data} lang={lang} />;
   if (data) return <Receipt data={data} lang={lang} />;
   if (!failure) return <Loading lang={lang} />;
 

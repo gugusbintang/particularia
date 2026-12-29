@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { HashForm } from "@/components/hash-form.tsx";
 import { ReceiptLoader } from "@/components/receipt-loader.tsx";
-import { displayNumber, displayUsd } from "@/lib/format.ts";
+import { displayCutPercent, displayCutUsd, displayNumber, displayUsd } from "@/lib/format.ts";
 import { parseHash } from "@/lib/hash.ts";
 import { langFrom, TEXT, type Lang } from "@/lib/i18n.ts";
 import { getQuote } from "@/lib/quote.ts";
@@ -24,7 +24,12 @@ async function receiptTitle(input: string, lang: Lang): Promise<string> {
   const hash = parseHash(input);
   if (!hash) return text.receipt;
   try {
-    const { label, costUsd, costPercent } = await getQuote(hash);
+    const quote = await getQuote(hash);
+    if (quote.kind === "cut_only") {
+      const dollars = quote.cutUsd === null ? "" : ` (${displayCutUsd(lang, quote.cutUsd)})`;
+      return `${displayCutPercent(lang, quote.cutPercent)} ${text.cutTitle.toLowerCase()}${dollars}`;
+    }
+    const { label, costUsd, costPercent } = quote;
     return `${text.labels[label]}: ${text.totalCost.toLowerCase()} ${displayUsd(lang, costUsd)} (${displayNumber(lang, costPercent, 2, 2)}%)`;
   } catch {
     return text.receiptUnavailable;

@@ -1,23 +1,14 @@
-import Link from "next/link";
-import type { ReactNode } from "react";
-import { displayNumber, displayTime, displayUsd, shorten } from "@/lib/format.ts";
+import { displayNumber, displayUsd, shorten } from "@/lib/format.ts";
 import { TEXT, type Lang } from "@/lib/i18n.ts";
 import type { ReceiptData } from "./receipt-loader.tsx";
-import { ShareActions } from "./share-actions.tsx";
-
-const EXPLORER = "https://stellar.expert/explorer";
+import { EXPLORER, PriceRows, ReceiptFooter, ReceiptHeader, Row, Rows } from "./receipt-parts.tsx";
 
 export function Receipt({ data, lang }: { data: ReceiptData; lang: Lang }) {
   const text = TEXT[lang];
   const { sent, received, fairAmount, toOthers, recipient, price, anchor, label } = data;
   return (
     <article className="paper receipt">
-      <p className="receipt-brand">Particularia</p>
-      <p className="receipt-meta">
-        {displayTime(lang, data.createdAt)}
-        <br />
-        <a href={`${EXPLORER}/public/tx/${data.hash}`}>{shorten(data.hash)}</a>
-      </p>
+      <ReceiptHeader data={data} lang={lang} />
 
       <h1>
         <span>{text.totalCost}</span>
@@ -61,37 +52,12 @@ export function Receipt({ data, lang }: { data: ReceiptData; lang: Lang }) {
       </Rows>
 
       <Rows title={text.priceSource}>
-        <Row name="Reflector" value={displayTime(lang, new Date(price.tick * 1000).toISOString())} />
-        {price.proofTx && (
-          <Row name={text.priceProof} value={<a href={`${EXPLORER}/public/tx/${price.proofTx}`}>{shorten(price.proofTx)}</a>} />
-        )}
+        <PriceRows price={price} lang={lang} />
         <Row name={text.anchors[anchor.state]} value={<a href={`${EXPLORER}/testnet/contract/${anchor.contractId}`}>{shorten(anchor.contractId)}</a>} />
       </Rows>
 
-      <p className="receipt-note">{text.outsideStellar}</p>
-      <ShareActions hash={data.hash} lang={lang} />
-      <Link href="/" className="again">
-        {text.checkAnother}
-      </Link>
+      <ReceiptFooter hash={data.hash} lang={lang} />
     </article>
-  );
-}
-
-function Rows({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="rows">
-      <h2>{title}</h2>
-      <dl>{children}</dl>
-    </section>
-  );
-}
-
-function Row({ name, value }: { name: ReactNode; value: ReactNode }) {
-  return (
-    <div>
-      <dt>{name}</dt>
-      <dd>{value}</dd>
-    </div>
   );
 }
 
