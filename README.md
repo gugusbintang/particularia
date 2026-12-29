@@ -2,6 +2,8 @@
 
 **Paste a Stellar transaction hash. Get a receipt that shows what the swap really cost.**
 
+**Try it: [particularia.vercel.app](https://particularia.vercel.app)**
+
 ![Particularia receipt showing a total cost of $0.3181](docs/receipt.png)
 
 ## The problem
@@ -74,6 +76,7 @@ Built for **Stellar Hacks: Full Orbit**.
 
 | Item | Where |
 |---|---|
+| Live app | [particularia.vercel.app](https://particularia.vercel.app) |
 | Contract on Stellar testnet | [`CDWUXLOGCECWVNMI4QHD4CUVXL5K4BGEWFCR4UDBMR4HG6F64UYX44KJ`](https://stellar.expert/explorer/testnet/contract/CDWUXLOGCECWVNMI4QHD4CUVXL5K4BGEWFCR4UDBMR4HG6F64UYX44KJ) |
 | Contract source | [`contracts/price-anchor`](contracts/price-anchor/src/lib.rs) |
 | Oracle integration | [`lib/reflector.ts`](lib/reflector.ts) |
