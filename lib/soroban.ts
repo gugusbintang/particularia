@@ -13,10 +13,10 @@ export function buildCall(source: Account, network: Network, contractId: string,
     .build();
 }
 
-/** Akun kosong yang hanya dipakai sebagai pengirim simulasi; tidak pernah menandatangani apa pun. */
+/** Empty account used only as the source of simulations; it never signs anything. */
 const SIMULATION_ACCOUNT = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 
-/** Membaca kontrak lewat simulasi: gratis dan tidak mengubah data. */
+/** Reads a contract through simulation: free, and changes no data. */
 export async function readContract<T>(network: Network, contractId: string, method: string, args: xdr.ScVal[]): Promise<T> {
   const tx = buildCall(new Account(SIMULATION_ACCOUNT, "0"), network, contractId, method, args);
   const result = await network.server.simulateTransaction(tx);

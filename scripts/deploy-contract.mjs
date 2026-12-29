@@ -1,4 +1,4 @@
-// Memasang kontrak ke testnet: npm run contract:deploy -- contracts/out/price_anchor.wasm
+// Deploys the contract to testnet: npm run contract:deploy -- contracts/out/price_anchor.wasm
 import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { Address, Keypair, Networks, Operation, TransactionBuilder, hash, rpc } from "@stellar/stellar-sdk";

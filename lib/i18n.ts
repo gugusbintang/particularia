@@ -188,7 +188,7 @@ const en: typeof id = {
 
 export const TEXT: Record<Lang, typeof id> = { id, en };
 
-/** Bahasa Indonesia jika itu pilihan pertama browser, selain itu Inggris. */
+/** Indonesian if it is the browser's first choice, otherwise English. */
 export function langFrom(acceptLanguage: string | null): Lang {
   return /^\s*id\b/i.test(acceptLanguage ?? "") ? "id" : "en";
 }

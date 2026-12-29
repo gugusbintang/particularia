@@ -10,7 +10,7 @@ const FRIENDBOT_URL = "https://friendbot.stellar.org";
 const FRIENDBOT_TIMEOUT_MS = 20_000;
 const ANCHOR_TIMEOUT_MS = 50_000;
 const MAX_ATTEMPTS = 4;
-/** Transaksi yang diterima biasanya masuk dalam satu atau dua ledger. */
+/** An accepted transaction usually lands within one or two ledgers. */
 const POLL_ATTEMPTS = 10;
 const LEDGER_MS = 5_000;
 
@@ -24,7 +24,7 @@ const testnet = {
 export type AnchorState = "stored" | "unavailable" | "mismatch";
 export type Anchor = { state: AnchorState; contractId: string };
 
-/** Menyimpan kedua harga acuan di kontrak testnet. Kegagalan di sini tidak boleh menggagalkan struk. */
+/** Stores both reference prices in the testnet contract. A failure here must not break the receipt. */
 export async function anchorQuote({ sent, received, price }: FullQuote): Promise<Anchor> {
   const references = [
     { asset: sent.asset, expected: BigInt(price.sent) },
@@ -62,7 +62,7 @@ async function ensureAnchored(asset: AssetCode, tick: number): Promise<bigint | 
 
 let temporaryPayer: Promise<Keypair> | undefined;
 
-/** Tanpa kunci di environment, tiap proses membuat satu akun testnet sementara yang hanya ada di memori. */
+/** Without a key in the environment, each process creates one temporary testnet account that lives only in memory. */
 function getPayer(): Promise<Keypair> {
   const secret = process.env.TESTNET_PAYER_SECRET;
   if (secret) return Promise.resolve(Keypair.fromSecret(secret));
@@ -87,8 +87,8 @@ async function readAnchor(asset: AssetCode, tick: number): Promise<bigint | null
 }
 
 /**
- * Mengembalikan false jika transaksinya kalah cepat dari proses lain yang memakai akun pembayar yang sama.
- * Aman diulang, karena kontrak tidak menulis ulang harga yang sudah ada.
+ * Returns false if the transaction lost the race to another process that uses the same payer account.
+ * Safe to repeat, because the contract never overwrites a stored price.
  */
 async function submitAnchor(payer: Keypair, asset: AssetCode, tick: number): Promise<boolean> {
   const { server } = testnet;
@@ -105,7 +105,7 @@ function anchorArgs(asset: AssetCode, tick: number) {
   return [nativeToScVal(asset, { type: "symbol" }), nativeToScVal(tick, { type: "u64" })];
 }
 
-/** Satu akun pembayar hanya bisa mengirim satu transaksi pada satu waktu, jadi penulisan diantrekan. */
+/** A payer account can send only one transaction at a time, so writes are queued. */
 let queue: Promise<unknown> = Promise.resolve();
 function enqueue<T>(task: () => Promise<T>): Promise<T> {
   const result = queue.then(task);

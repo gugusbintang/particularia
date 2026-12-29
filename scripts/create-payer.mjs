@@ -1,4 +1,4 @@
-// Membuat akun testnet khusus untuk membayar penyimpanan harga, lalu menaruh kuncinya di .env.local.
+// Creates a testnet account that pays for storing prices, and saves its key in .env.local.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 

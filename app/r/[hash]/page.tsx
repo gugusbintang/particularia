@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title, openGraph: { title }, robots: { index: false } };
 }
 
-/** Pratinjau tautan boleh gagal; pesan galatnya ditampilkan oleh isi halaman. */
+/** The link preview may fail; the page body shows the error message. */
 async function receiptTitle(input: string, lang: Lang): Promise<string> {
   const text = TEXT[lang];
   const hash = parseHash(input);

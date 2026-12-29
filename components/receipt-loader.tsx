@@ -25,7 +25,7 @@ export function ReceiptLoader({ hash, lang }: { hash: string; lang: Lang }) {
 
   const load = useCallback(async () => {
     const result = await requestReceipt(hash, lang);
-    // Pengecekan ulang yang gagal tidak boleh menghapus struk yang sudah tampil.
+    // A failed recheck must not remove a receipt that is already on screen.
     setState((previous) => (result.failure && previous.data ? previous : result));
   }, [hash, lang]);
 

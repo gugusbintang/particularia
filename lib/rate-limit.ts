@@ -4,7 +4,7 @@ const MAX_REQUESTS = 10;
 let currentWindow = 0;
 const counts = new Map<string, number>();
 
-/** Penghitung per menit di memori; seluruh isinya dibuang saat menit berganti. */
+/** In-memory counter per minute; everything is cleared when a new minute starts. */
 export function isRateLimited(client: string, now = Date.now()): boolean {
   const window = Math.floor(now / WINDOW_MS);
   if (window !== currentWindow) {

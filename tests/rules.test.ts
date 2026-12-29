@@ -103,7 +103,7 @@ test("hash hanya diterima jika 64 karakter heksadesimal", () => {
 });
 
 test("harga dibaca sesuai bit yang menyala", () => {
-  // Indeks 5 dan 13 menyala: hanya USDC dan XLM yang punya harga.
+  // Bits 5 and 13 are set: only USDC and XLM have a price.
   expect(unpackPrices(new Uint8Array([0b0010_0000, 0b0010_0000]), [7n, 9n])).toEqual({ USDC: 7n, XLM: 9n });
 });
 

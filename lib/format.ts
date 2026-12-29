@@ -17,7 +17,7 @@ export function formatFixed(value: bigint, decimals: number): string {
   return `${value < 0n ? "-" : ""}${digits.slice(0, -decimals)}.${digits.slice(-decimals)}`;
 }
 
-/** "1234.5000000" menjadi "1.234,5" dalam bahasa Indonesia dan "1,234.5" dalam bahasa Inggris. */
+/** "1234.5000000" becomes "1.234,5" in Indonesian and "1,234.5" in English. */
 export function displayNumber(lang: Lang, text: string, minDecimals = 0, maxDecimals = 7): string {
   return Number(text).toLocaleString(LOCALE[lang], {
     minimumFractionDigits: minDecimals,
@@ -25,7 +25,7 @@ export function displayNumber(lang: Lang, text: string, minDecimals = 0, maxDeci
   });
 }
 
-/** Biaya negatif berarti pengguna menerima lebih dari nilai wajar. */
+/** A negative cost means the user received more than the fair value. */
 export function displayUsd(lang: Lang, text: string): string {
   const amount = displayNumber(lang, text.replace("-", ""), 2, 4);
   return text.startsWith("-") ? `-$${amount}` : `$${amount}`;
@@ -48,7 +48,7 @@ export function shorten(id: string): string {
   return `${id.slice(0, 4)}…${id.slice(-4)}`;
 }
 
-/** Pembaca Indonesia melihat WIB, pembaca lain melihat UTC. */
+/** Indonesian readers see WIB, all others see UTC. */
 export function displayTime(lang: Lang, iso: string): string {
   const [timeZone, zoneName] = lang === "id" ? ["Asia/Jakarta", "WIB"] : ["UTC", "UTC"];
   const time = new Date(iso).toLocaleString(LOCALE[lang], { timeZone, dateStyle: "medium", timeStyle: "short" });

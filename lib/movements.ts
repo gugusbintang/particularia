@@ -9,7 +9,7 @@ export type FullMovements = {
   kind: "full";
   sent: { asset: AssetCode; amount: bigint };
   received: { asset: AssetCode; amount: bigint };
-  /** Akun penerima jika hasil penukaran tidak kembali ke pengirim. */
+  /** The receiving account, if the swapped asset does not come back to the sender. */
   recipient: string | null;
   toOthers: Transfer[];
 };
@@ -28,7 +28,7 @@ export type Movements = FullMovements | CutMovements;
 
 type Leg = { from: string; to: string; paid: Omit<Transfer, "account">; got: Omit<Transfer, "account">; isPath: boolean };
 
-/** Merangkum satu transaksi menjadi satu aset keluar dan satu aset diterima dari sudut pandang pengirim. */
+/** Sums up a transaction as one asset sent and one asset received, as seen by the sender. */
 export function summarizeMovements(operations: Operation[]): Movements {
   const legs = operations.filter(isPayment).map(toLeg);
   const sender = legs.find((leg) => leg.isPath)?.from;

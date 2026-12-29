@@ -10,7 +10,7 @@ const TICK_SECONDS = 300;
 const LEDGERS_BEFORE = 90;
 const HISTORY_LIMIT = 10;
 
-/** Posisi aset di daftar assets() milik kontrak Reflector mainnet. */
+/** Position of each asset in the assets() list of the Reflector mainnet contract. */
 const ASSET_INDEX: Record<AssetCode, number> = { USDC: 5, XLM: 13, EURC: 15 };
 
 const mainnet = {
@@ -30,7 +30,7 @@ export function tickAfter(tick: number): number {
   return tick + TICK_SECONDS;
 }
 
-/** Harga yang masih disimpan oracle, atau null jika sudah dihapus atau belum terbit. */
+/** The price still held by the oracle, or null if it was removed or is not published yet. */
 export async function readOraclePrice(asset: AssetCode, tick: number): Promise<bigint | null> {
   const assetArg = xdr.ScVal.scvVec([nativeToScVal("Other", { type: "symbol" }), nativeToScVal(asset, { type: "symbol" })]);
   const data = await readContract<PriceData | null>(mainnet, REFLECTOR, "price", [
@@ -40,7 +40,7 @@ export async function readOraclePrice(asset: AssetCode, tick: number): Promise<b
   return data && Number(data.timestamp) === tick ? data.price : null;
 }
 
-/** Harga dari transaksi set_price di sekitar ledger pengguna, dikelompokkan per titik waktu. */
+/** Prices from the set_price transactions around the user's ledger, grouped by time. */
 export async function readPriceHistory(ledger: number): Promise<Map<number, PriceUpdate>> {
   return decodePriceHistory(await fetchAccountTransactions(REFLECTOR_ADMIN, ledger - LEDGERS_BEFORE, HISTORY_LIMIT));
 }
@@ -67,7 +67,7 @@ function decodeSetPrice(envelopeXdr: string) {
   return { tick: Number(milliseconds / 1000n), prices: unpackPrices(mask, prices) };
 }
 
-/** `prices` hanya berisi aset yang bit-nya menyala di `mask`, berurutan dari bit terkecil. */
+/** `prices` holds only the assets whose bit is set in `mask`, starting from the lowest bit. */
 export function unpackPrices(mask: Uint8Array, prices: bigint[]): Partial<Record<AssetCode, bigint>> {
   const hasPrice = (index: number) => ((mask[index >> 3] >> (index & 7)) & 1) === 1;
   const unpacked: Partial<Record<AssetCode, bigint>> = {};

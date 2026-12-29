@@ -1,4 +1,4 @@
-// Menyimpan respons Horizon asli untuk tes: node scripts/fetch-fixtures.mjs
+// Saves real Horizon responses for the tests: node scripts/fetch-fixtures.mjs
 import { writeFileSync } from "node:fs";
 
 const HORIZON = "https://horizon.stellar.org";

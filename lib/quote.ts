@@ -6,7 +6,7 @@ import { fetchOperations, fetchTransaction, type Transaction } from "./horizon.t
 import { summarizeMovements, type CutMovements, type FullMovements } from "./movements.ts";
 import { readOraclePrice, readPriceHistory, tickAfter, tickBefore, type PriceUpdate } from "./reflector.ts";
 
-/** Batas menunggu titik harga berikutnya sebelum dianggap memang tidak terbit. */
+/** How long to wait for the next price before treating it as never published. */
 const NEXT_PRICE_GRACE_SECONDS = 600;
 const MAX_CACHED_QUOTES = 500;
 
@@ -55,7 +55,7 @@ export type ResolvedPrice = { pair: PricePair; source: PriceSource; proofTx: str
 
 const cache = new Map<string, Promise<Quote>>();
 
-/** Struk final selalu sama untuk hash yang sama, jadi cukup dihitung sekali per proses. */
+/** A final receipt never changes for the same hash, so each process calculates it once. */
 export function getQuote(hash: string): Promise<Quote> {
   const cached = cache.get(hash);
   if (cached) return cached;
@@ -190,7 +190,7 @@ export function chooseCutPrice(oracle: bigint | null, update: PriceUpdate | unde
   return value ? { value, source: "riwayat", proofTx } : null;
 }
 
-/** Oracle yang tidak menjawab bukan kegagalan, karena harga yang sama ada di riwayat ledger. */
+/** A silent oracle is not a failure, because the ledger history has the same price. */
 async function readOraclePair({ sent, received }: FullMovements, tick: number): Promise<PricePair | null> {
   try {
     const [sentPrice, receivedPrice] = await Promise.all([

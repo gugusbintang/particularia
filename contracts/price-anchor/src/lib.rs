@@ -1,13 +1,13 @@
 #![no_std]
-//! Menyimpan harga acuan Reflector secara permanen.
-//! Pemanggil hanya memilih aset dan waktu; harganya selalu dibaca dari oracle.
+//! Stores Reflector reference prices beyond the oracle's own retention.
+//! Callers choose only the asset and the time; the price is always read from the oracle.
 
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
     symbol_short, Address, Env, Symbol,
 };
 
-/// Reflector menerbitkan harga tiap 5 menit.
+/// Reflector publishes a price every 5 minutes.
 const TICK_SECONDS: u64 = 300;
 
 #[contracttype]
@@ -24,7 +24,7 @@ pub struct PriceData {
     pub timestamp: u64,
 }
 
-/// Bagian antarmuka Reflector yang dipakai kontrak ini.
+/// The part of the Reflector interface that this contract uses.
 #[contractclient(name = "OracleClient")]
 pub trait Oracle {
     fn price(env: Env, asset: Asset, timestamp: u64) -> Option<PriceData>;

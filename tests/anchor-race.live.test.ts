@@ -12,7 +12,7 @@ const SCRIPT = `
   console.log((await anchorQuote(quote)).state);
 `;
 
-// Dua proses terpisah meniru dua instance server yang berbagi satu akun pembayar.
+// Two separate processes act like two server instances that share one payer account.
 test.runIf(process.env.TESTNET_PAYER_SECRET)("dua proses yang menulis bersamaan sama-sama berhasil", async () => {
   const tick = tickBefore(Date.now() / 1000 - 1200);
   const states = await Promise.all(

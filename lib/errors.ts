@@ -10,7 +10,7 @@ export const ERROR_STATUS = {
 
 export type ErrorCode = keyof typeof ERROR_STATUS;
 
-/** Alasan yang lebih rinci dari kode galat; teksnya ada di i18n.ts. */
+/** More specific than the error code; the text for each reason is in i18n.ts. */
 export type ErrorReason =
   | Exclude<ErrorCode, "UNSUPPORTED" | "PRICE_NOT_FOUND">
   | "NO_SWAP"

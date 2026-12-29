@@ -1,16 +1,16 @@
 export type CostLabel = "wajar" | "agak_mahal" | "mahal";
 export type Label = CostLabel | "di_ambang" | "sementara";
 
-/** Harga aset keluar dan aset diterima pada satu titik waktu, dengan skala yang sama. */
+/** Prices of the sent and received assets at one point in time, on the same scale. */
 export type PricePair = { sent: bigint; received: bigint };
 
 export type Cost = {
   label: CostLabel;
-  /** Nilai wajar dalam satuan terkecil aset yang diterima. */
+  /** Fair value in the smallest unit of the received asset. */
   fairAmount: bigint;
-  /** Persen dengan 4 desimal: 5690n berarti 0,5690%. */
+  /** Percent with 4 decimals: 5690n means 0.5690%. */
   percent: bigint;
-  /** Dolar dengan 4 desimal: 3181n berarti $0,3181. */
+  /** Dollars with 4 decimals: 3181n means $0.3181. */
   usd: bigint;
 };
 
@@ -36,14 +36,14 @@ export function calculateCut(sent: bigint, cut: bigint, sentPrice: bigint | null
   };
 }
 
-/** Label dibandingkan dari nilai utuh, bukan dari persen yang sudah dibulatkan. */
+/** Labels compare the exact values, not the rounded percentage. */
 function labelFor(lostValue: bigint, fairValue: bigint): CostLabel {
   if (lostValue * 1000n < fairValue * 5n) return "wajar";
   if (lostValue * 100n <= fairValue * 2n) return "agak_mahal";
   return "mahal";
 }
 
-/** `next` kosong berarti titik harga berikutnya belum terbit. */
+/** An empty `next` means the next price is not published yet. */
 export function finalLabel(current: Cost, next: Cost | null): Label {
   if (!next) return "sementara";
   return current.label === next.label ? current.label : "di_ambang";

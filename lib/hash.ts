@@ -1,4 +1,4 @@
-/** Mengembalikan hash dalam huruf kecil, atau null jika formatnya salah. */
+/** Returns the hash in lower case, or null if the format is wrong. */
 export function parseHash(input: unknown): string | null {
   if (typeof input !== "string") return null;
   const hash = input.trim().toLowerCase();

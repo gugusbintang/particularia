@@ -34,7 +34,7 @@ export function fetchTransaction(hash: string): Promise<Transaction> {
   return getJson(`/transactions/${hash}`);
 }
 
-/** Satu transaksi Stellar berisi paling banyak 100 operasi, jadi satu halaman selalu cukup. */
+/** A Stellar transaction has at most 100 operations, so one page is always enough. */
 export async function fetchOperations(hash: string): Promise<Operation[]> {
   return (await getJson<Page<Operation>>(`/transactions/${hash}/operations?limit=200`))._embedded.records;
 }
