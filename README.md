@@ -66,7 +66,7 @@ We have not tested this with users yet. These are our starting assumptions.
 - **A link for every receipt:** open `/r/{hash}` directly. The link preview shows the label and the total cost.
 - **"View receipt" button for wallets:** copy one line of HTML and add it to any app.
 - **Cuts on other assets:** when a swap uses an asset without a reference price, you still see what percentage went to other accounts.
-- **Real assets only for rates:** XLM, USDC and EURC are checked by code and issuer. A token that only copies the name is shown with its issuer, and its rate is never rated.
+- **Real assets only for rates:** XLM, USDC and EURC are checked by code and issuer. A token that only copies the name is shown with its issuer and gets no rate label.
 - **An open price contract:** other Soroban contracts can call `get(asset, timestamp)` to read stored prices.
 - **English and Indonesian:** the app follows the browser language.
 - **An API:** send `POST /api/receipt` with `{"hash": "…"}` to get the full receipt as JSON.
