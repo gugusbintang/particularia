@@ -2,7 +2,9 @@
 
 > The rate said 0.07%. The real cost was 0.569%. Particularia shows the difference, with proof.
 
-**Paste a Stellar transaction hash. Get a receipt that shows what the swap really cost.**
+**Your wallet shows the fee before you swap. Particularia shows what actually left your account, and where it went.**
+
+Paste a Stellar transaction hash and get a receipt.
 
 **Try it: [particularia.vercel.app](https://particularia.vercel.app)**
 
@@ -10,7 +12,7 @@
 
 ## The problem
 
-When you swap assets, you see the amount you received. You do not see how much you lost along the way. That cost hides in two places:
+When you swap assets, you see the amount you received. Your wallet may show its fee before you swap. Afterwards, it is hard to see everything that left your account. The cost comes from two places:
 
 - **The rate:** you may get less than the market price.
 - **Cuts sent to other accounts:** part of your money can leave in the same transaction.
@@ -24,9 +26,25 @@ Here is a real mainnet swap of 500 XLM to USDC:
 
 Particularia shows the second number, in dollars, with a plain label.
 
+## Why it matters
+
+We measured one fee-receiving account on Stellar mainnet from December 21, 2026 to January 1, 2027:
+
+- 2,080 accounts paid it 10,568 times, about $5,300 in total.
+- 379 of them paid five times or more.
+- In a sample of 200 payments, 196 matched LOBSTR's published swap fees, and 57 matched the 15% fee.
+
+Most cuts are small: the median account paid $0.10. The large ones are where a receipt helps most.
+
+This shows that people pay these cuts. It does not show that they already use Particularia.
+
+Run it yourself: `node scripts/measure-cuts.mjs`
+
+Account: GABPOTABC2H2KH5KEKDAQOGFDGN4XZQL47WVMH3VS72GMFCKNY345XMP
+
 ## Who it is for
 
-1. People who swap assets in a Stellar wallet and want to know what it cost.
+1. People who buy small or new tokens in a Stellar wallet and want to know where their money went.
 2. Wallet teams that want to show their costs openly.
 
 We have not tested this with users yet. These are our starting assumptions.
