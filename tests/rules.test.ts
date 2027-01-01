@@ -3,7 +3,7 @@ import { isSupported, toAssetRef } from "../lib/assets.ts";
 import { compareAnchors } from "../lib/anchor.ts";
 import { calculateCost, finalLabel } from "../lib/cost.ts";
 import { displayCutPercent, displayCutUsd, displayUsd, formatFixed, parseAmount } from "../lib/format.ts";
-import { parseHash } from "../lib/hash.ts";
+import { extractHash, parseHash } from "../lib/hash.ts";
 import { langFrom } from "../lib/i18n.ts";
 import { summarizeMovements } from "../lib/movements.ts";
 import { isRateLimited } from "../lib/rate-limit.ts";
@@ -136,4 +136,12 @@ test("potongan di bawah satu sen tidak pernah ditulis nol", () => {
   expect(displayCutUsd("en", "19.7586")).toBe("$19.76");
   expect(displayCutPercent("id", "15.0000")).toBe("15,00%");
   expect(displayCutPercent("en", "0.0012")).toBe("< 0.01%");
+});
+
+test("kolom beranda menerima hash atau tautan, tetapi hanya satu transaksi", () => {
+  const [hash, other] = ["ab".repeat(32), "cd".repeat(32)];
+  const link = `https://stellar.expert/explorer/public/tx/${hash}`;
+  for (const text of [hash, `  ${hash.toUpperCase()}\n`, link, `${link}?x=1`, `${link} ${hash}`]) expect(extractHash(text)).toEqual({ hash });
+  expect(extractHash(`${hash} ${other}`)).toEqual({ error: "MULTIPLE_HASHES" });
+  for (const text of ["", "halo", `${hash}a`, `g${hash}`]) expect(extractHash(text)).toEqual({ error: "NO_HASH" });
 });

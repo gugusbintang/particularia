@@ -71,7 +71,7 @@ We have not tested this with users yet. These are our starting assumptions.
    | Provisional | The next price is not published yet; the receipt updates by itself |
 
 5. **Show the cut when the rate is unknown.** If an asset has no reference price, the receipt shows the share that was sent to other accounts, and says "Rate not checked" instead of giving a label.
-6. **Anchor the price.** A Soroban contract reads the price directly from the oracle and stores it. Callers choose only the asset and the time. They can never send a price.
+6. **Anchor the price.** A Soroban contract reads the price directly from the oracle and stores it. Callers choose only the asset and the time. They can never send a price. The receipt appears first, and the price is stored right after.
 
 ![Particularia home page with four example transactions](docs/home.png)
 
@@ -88,7 +88,31 @@ We have not tested this with users yet. These are our starting assumptions.
 - **Real assets only for rates:** XLM, USDC and EURC are checked by code and issuer. A token that only copies the name is shown with its issuer and gets no rate label.
 - **An open price contract:** other Soroban contracts can call `get(asset, timestamp)` to read stored prices.
 - **English and Indonesian:** the app follows the browser language.
-- **An API:** send `POST /api/receipt` with `{"hash": "…"}` to get the full receipt as JSON.
+- **Paste a hash or an explorer link:** both open the same receipt.
+- **An API:** any website or server can read a receipt as JSON.
+
+## API
+
+```bash
+curl https://particularia.vercel.app/api/receipt \
+  -H "content-type: application/json" \
+  -d '{"hash": "e4ce8bb36858a8010ac5bc73bdb72e51496fb0004e9d0bc966dccfddff4ff6b7"}'
+```
+
+Part of the answer:
+
+```json
+{
+  "kind": "cut_only",
+  "status": "final",
+  "sent": { "asset": "XLM", "issuer": null, "amount": "1176.4705882" },
+  "cutMatch": { "fee": "15", "basis": "total", "asOf": "2026-07-24" },
+  "cutPercent": "15.0000",
+  "cutUsd": "19.7586"
+}
+```
+
+`kind` is `full` when the rate can be checked, and `cut_only` when it cannot. `cutMatch` is `null` when the cut does not match a published fee. Browsers can call this from any website. The limit is 10 requests per minute.
 
 ## How to run
 

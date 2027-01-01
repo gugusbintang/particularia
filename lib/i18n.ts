@@ -10,8 +10,9 @@ const id = {
   homeTitle: "Lihat biaya tukar yang sebenarnya kamu bayar",
   homeIntro:
     "Tempel hash transaksi Stellar. Particularia menjumlahkan selisih kurs dan potongan ke akun lain, lalu menunjukkannya dalam dolar.",
-  hashLabel: "Hash transaksi",
+  hashLabel: "Hash atau tautan transaksi",
   hashPlaceholder: "Contoh: c719a790f298…",
+  multipleHashes: "Ada lebih dari satu hash. Tempel satu transaksi saja.",
   createReceipt: "Buat struk",
   examplesTitle: "Coba dari transaksi asli",
   examples: { cut: "Ada potongan ke akun lain", swap: "Penukaran tanpa potongan", transfer: "Kiriman ke orang lain", largeCut: "Potongan besar, kurs belum dinilai" },
@@ -72,6 +73,7 @@ const id = {
     sementara: "Menunggu harga berikutnya terbit. Struk ini dicek ulang tiap 30 detik.",
   } satisfies Record<Label, string>,
   anchors: {
+    pending: "Menyimpan harga…",
     stored: "Tersimpan di kontrak",
     unavailable: "Belum tersimpan di kontrak",
     mismatch: "Harga di kontrak testnet berbeda dari mainnet",
@@ -108,8 +110,9 @@ const en: typeof id = {
   homeTitle: "See what your swap really cost you",
   homeIntro:
     "Paste a Stellar transaction hash. Particularia adds up the rate difference and any cuts sent to other accounts, then shows the total in dollars.",
-  hashLabel: "Transaction hash",
+  hashLabel: "Transaction hash or link",
   hashPlaceholder: "Example: c719a790f298…",
+  multipleHashes: "More than one hash found. Paste one transaction only.",
   createReceipt: "Get receipt",
   examplesTitle: "Try a real transaction",
   examples: { cut: "With a cut to another account", swap: "Swap with no cut", transfer: "Sent to someone else", largeCut: "Large cut, rate not checked" },
@@ -170,6 +173,7 @@ const en: typeof id = {
     sementara: "Waiting for the next price. This receipt is checked again every 30 seconds.",
   },
   anchors: {
+    pending: "Saving price…",
     stored: "Stored in contract",
     unavailable: "Not stored in contract yet",
     mismatch: "Testnet contract price differs from mainnet",

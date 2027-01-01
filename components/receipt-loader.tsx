@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import type { Anchor } from "@/lib/anchor.ts";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Anchor, AnchorState } from "@/lib/anchor.ts";
 import type { ErrorCode } from "@/lib/errors.ts";
 import { TEXT, type Lang } from "@/lib/i18n.ts";
 import type { CutQuote, FullQuote } from "@/lib/quote.ts";
@@ -33,6 +33,15 @@ export function ReceiptLoader({ hash, lang }: { hash: string; lang: Lang }) {
     void load();
   }, [load]);
 
+  const [anchorState, setAnchorState] = useState<AnchorState>("pending");
+  const isAnchorRequested = useRef(false);
+  const isFull = data?.kind === "full";
+  useEffect(() => {
+    if (!isFull || isAnchorRequested.current) return;
+    isAnchorRequested.current = true;
+    void requestAnchor(hash).then(setAnchorState);
+  }, [isFull, hash]);
+
   const isProvisional = data?.status === "sementara";
   useEffect(() => {
     if (!isProvisional) return;
@@ -41,7 +50,7 @@ export function ReceiptLoader({ hash, lang }: { hash: string; lang: Lang }) {
   }, [isProvisional, load]);
 
   if (data?.kind === "cut_only") return <CutReceipt data={data} lang={lang} />;
-  if (data) return <Receipt data={data} lang={lang} />;
+  if (data) return <Receipt data={data} anchorState={anchorState} lang={lang} />;
   if (!failure) return <Loading lang={lang} />;
 
   const retry = () => {
@@ -78,13 +87,27 @@ function Loading({ lang }: { lang: Lang }) {
   );
 }
 
+async function requestAnchor(hash: string): Promise<AnchorState> {
+  try {
+    const response = await postHash("/api/anchor", hash);
+    const anchor: Anchor | null = response.ok ? await response.json() : null;
+    return anchor?.state ?? "unavailable";
+  } catch {
+    return "unavailable";
+  }
+}
+
+function postHash(path: string, hash: string): Promise<Response> {
+  return fetch(path, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ hash }),
+  });
+}
+
 async function requestReceipt(hash: string, lang: Lang): Promise<State> {
   try {
-    const response = await fetch("/api/receipt", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ hash }),
-    });
+    const response = await postHash("/api/receipt", hash);
     const body = await response.json();
     return response.ok ? { data: body } : { failure: body.error };
   } catch {

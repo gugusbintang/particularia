@@ -1,10 +1,13 @@
 import { displayNumber, displayUsd, shorten } from "@/lib/format.ts";
+import type { AnchorState } from "@/lib/anchor.ts";
 import { TEXT, type Lang } from "@/lib/i18n.ts";
 import type { ReceiptData } from "./receipt-loader.tsx";
 import { EXPLORER, PriceRows, ReceiptFooter, ReceiptHeader, Row, Rows } from "./receipt-parts.tsx";
 import { TransferRow } from "./transfer-row.tsx";
 
-export function Receipt({ data, lang }: { data: ReceiptData; lang: Lang }) {
+type Props = { data: ReceiptData; anchorState: AnchorState; lang: Lang };
+
+export function Receipt({ data, anchorState, lang }: Props) {
   const text = TEXT[lang];
   const { sent, received, fairAmount, toOthers, cutMatch, recipient, price, anchor, label } = data;
   return (
@@ -45,7 +48,7 @@ export function Receipt({ data, lang }: { data: ReceiptData; lang: Lang }) {
 
       <Rows title={text.priceSource}>
         <PriceRows price={price} lang={lang} />
-        <Row name={text.anchors[anchor.state]} value={<a href={`${EXPLORER}/testnet/contract/${anchor.contractId}`}>{shorten(anchor.contractId)}</a>} />
+        <Row name={text.anchors[anchorState]} value={<a href={`${EXPLORER}/testnet/contract/${anchor.contractId}`}>{shorten(anchor.contractId)}</a>} />
       </Rows>
 
       <ReceiptFooter hash={data.hash} lang={lang} />

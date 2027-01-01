@@ -21,8 +21,12 @@ const testnet = {
   passphrase: Networks.TESTNET,
 };
 
-export type AnchorState = "stored" | "unavailable" | "mismatch";
+export type AnchorState = "pending" | "stored" | "unavailable" | "mismatch";
 export type Anchor = { state: AnchorState; contractId: string };
+
+export function pendingAnchor(): Anchor {
+  return { state: "pending", contractId: CONTRACT_ID };
+}
 
 /** Stores both reference prices in the testnet contract. A failure here must not break the receipt. */
 export async function anchorQuote({ sent, received, price }: FullQuote): Promise<Anchor> {

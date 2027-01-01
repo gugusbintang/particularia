@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { parseHash } from "@/lib/hash.ts";
+import { extractHash } from "@/lib/hash.ts";
 import { TEXT, type Lang } from "@/lib/i18n.ts";
 
 export function HashForm({ lang }: { lang: Lang }) {
@@ -12,9 +12,9 @@ export function HashForm({ lang }: { lang: Lang }) {
 
   function openReceipt(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const hash = parseHash(new FormData(event.currentTarget).get("hash"));
-    if (!hash) return setError(text.errors.INVALID_HASH);
-    router.push(`/r/${hash}`);
+    const result = extractHash(String(new FormData(event.currentTarget).get("hash")));
+    if ("error" in result) return setError(result.error === "NO_HASH" ? text.errors.INVALID_HASH : text.multipleHashes);
+    router.push(`/r/${result.hash}`);
   }
 
   return (

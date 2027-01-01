@@ -39,7 +39,7 @@ async function receiptTitle(input: string, lang: Lang): Promise<string> {
 export default async function ReceiptPage({ params }: Props) {
   const hash = parseHash((await params).hash);
   const lang = await requestLang();
-  if (hash) return <ReceiptLoader hash={hash} lang={lang} />;
+  if (hash) return <ReceiptLoader key={hash} hash={hash} lang={lang} />;
   return (
     <div className="notice paper">
       <h1>{TEXT[lang].errorTitles.INVALID_HASH}</h1>
