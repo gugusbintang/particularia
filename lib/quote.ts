@@ -1,6 +1,7 @@
 import { isSupported, supportedAsset, toAssetRef, type AssetCode, type AssetRef } from "./assets.ts";
 import { calculateCost, calculateCut, finalLabel, type Label, type PricePair } from "./cost.ts";
 import { ReceiptError } from "./errors.ts";
+import { matchFee, type CutMatch } from "./fee-match.ts";
 import { formatAmount, formatFixed } from "./format.ts";
 import { fetchOperations, fetchTransaction, type Transaction } from "./horizon.ts";
 import { summarizeMovements, type CutMovements, type FullMovements } from "./movements.ts";
@@ -22,6 +23,7 @@ export type FullQuote = {
   received: Amount;
   recipient: string | null;
   toOthers: { asset: string; amount: string; account: string }[];
+  cutMatch: CutMatch | null;
   fairAmount: string;
   costPercent: string;
   costUsd: string;
@@ -41,6 +43,7 @@ export type CutQuote = {
   sent: AssetAmount;
   received: AssetAmount;
   toOthers: (AssetAmount & { account: string })[];
+  cutMatch: CutMatch | null;
   cutPercent: string;
   cutUsd: string | null;
   networkFee: string;
@@ -107,7 +110,12 @@ export function buildQuote(
     sent: { asset: sent.asset, amount: formatAmount(sent.amount) },
     received: { asset: received.asset, amount: formatAmount(received.amount) },
     recipient,
-    toOthers: toOthers.map((transfer) => ({ ...transfer, amount: formatAmount(transfer.amount) })),
+    toOthers: toOthers.map(({ asset, amount, account }) => ({
+      asset: toAssetRef(asset).asset,
+      amount: formatAmount(amount),
+      account,
+    })),
+    cutMatch: matchFee(transaction.created_at, { asset: sent.id, amount: sent.amount }, toOthers),
     fairAmount: formatAmount(cost.fairAmount),
     costPercent: formatFixed(cost.percent, 4),
     costUsd: formatFixed(cost.usd, 4),
@@ -134,6 +142,7 @@ export function buildCutQuote(transaction: Transaction, movements: CutMovements,
     sent: toAssetAmount(sent),
     received: toAssetAmount(received),
     toOthers: toOthers.map((transfer) => ({ ...toAssetAmount(transfer), account: transfer.account })),
+    cutMatch: matchFee(transaction.created_at, sent, toOthers),
     cutPercent: formatFixed(percent, 4),
     cutUsd: usd === null ? null : formatFixed(usd, 4),
     networkFee: formatAmount(BigInt(transaction.fee_charged)),

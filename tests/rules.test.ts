@@ -93,7 +93,7 @@ describe("pergerakan aset", () => {
   test("kiriman ke orang lain memakai path payment terbesar", () => {
     const movements = summarizeMovements([swap({ to: "KECIL", source_amount: "1.0000000" }), swap({ to: "BESAR" })]);
     expect(movements).toMatchObject({ kind: "full", recipient: "BESAR" });
-    expect(movements.toOthers).toEqual([{ asset: "XLM", amount: 10_000_000n, account: "KECIL" }]);
+    expect(movements.toOthers).toEqual([{ asset: "native", amount: 10_000_000n, account: "KECIL" }]);
   });
 });
 

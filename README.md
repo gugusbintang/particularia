@@ -83,6 +83,7 @@ We have not tested this with users yet. These are our starting assumptions.
 - **Proof for every price:** each price links to the Reflector transaction that published it.
 - **A link for every receipt:** open `/r/{hash}` directly. The link preview shows the label and the total cost.
 - **"View receipt" button for wallets:** copy one line of HTML and add it to any app.
+- **Where a cut may come from:** when a cut matches one of LOBSTR's published swap fees, the receipt says so and links to the fee page.
 - **Cuts on other assets:** when a swap uses an asset without a reference price, you still see what percentage went to other accounts.
 - **Real assets only for rates:** XLM, USDC and EURC are checked by code and issuer. A token that only copies the name is shown with its issuer and gets no rate label.
 - **An open price contract:** other Soroban contracts can call `get(asset, timestamp)` to read stored prices.
@@ -118,7 +119,7 @@ cd contracts && cargo test
 - Swaps through Soroban contracts and DEX orders are not supported yet.
 - Reference prices come from one oracle, Reflector. If it is wrong, the rate on the receipt is wrong too.
 - Prices are stored on testnet, while transactions are read from mainnet.
-- We cannot tell who owns an account that received a cut, or why it was paid.
+- We cannot tell who owns an account that received a cut. When a cut matches a published wallet fee, we say so, but a match is not proof.
 
 ## Tech stack
 

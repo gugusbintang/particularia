@@ -3,10 +3,11 @@ import { displayCutPercent, displayCutUsd, displayNumber, shorten } from "@/lib/
 import { TEXT, type Lang } from "@/lib/i18n.ts";
 import type { CutQuote } from "@/lib/quote.ts";
 import { PriceRows, ReceiptFooter, ReceiptHeader, Row, Rows } from "./receipt-parts.tsx";
+import { TransferRow } from "./transfer-row.tsx";
 
 export function CutReceipt({ data, lang }: { data: CutQuote; lang: Lang }) {
   const text = TEXT[lang];
-  const { sent, received, toOthers, cutPercent, cutUsd, networkFee, price } = data;
+  const { sent, received, toOthers, cutMatch, cutPercent, cutUsd, networkFee, price } = data;
   return (
     <article className="paper receipt">
       <ReceiptHeader data={data} lang={lang} />
@@ -24,17 +25,12 @@ export function CutReceipt({ data, lang }: { data: CutQuote; lang: Lang }) {
       <Rows title={text.details}>
         <Row name={text.totalSent} value={<AssetAmount value={sent} lang={lang} />} />
         {toOthers.map((transfer, index) => (
-          <Row
+          <TransferRow
             key={index}
-            name={
-              <>
-                {text.sentToOthers}
-                <small>
-                  {shorten(transfer.account)}, {text.includedInTotal}
-                </small>
-              </>
-            }
+            account={transfer.account}
             value={<AssetAmount value={transfer} lang={lang} />}
+            cutMatch={cutMatch}
+            lang={lang}
           />
         ))}
         <Row name={text.received} value={<AssetAmount value={received} lang={lang} />} />

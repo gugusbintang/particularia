@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { EXAMPLES } from "../lib/examples.ts";
+import { matchFee } from "../lib/fee-match.ts";
 import type { AccountTransaction, Operation, Transaction } from "../lib/horizon.ts";
 import { summarizeMovements, type CutMovements, type FullMovements } from "../lib/movements.ts";
 import { buildCutQuote, buildQuote, chooseCutPrice, choosePrice } from "../lib/quote.ts";
@@ -139,4 +140,53 @@ test.each([
   ["j", "NO_SWAP"],
 ])("kasus %s ditolak dengan alasan %s", (name, reason) => {
   expect(() => summarizeMovements(load(name).operations)).toThrow(expect.objectContaining({ code: "UNSUPPORTED", reason }));
+});
+
+describe("asal potongan", () => {
+  const matchOf = (name: string) => (name === "a" ? quoteFor(name) : cutQuoteFor(name)).cutMatch;
+
+  test.each([
+    ["a", "0.5", "total"],
+    ["f", "15", "total"],
+    ["g", "0.5", "total"],
+    ["k", "15", "swap"],
+    ["l", "0.6", "total"],
+  ])("kasus %s cocok dengan tarif %s%% dari %s", (name, fee, basis) => {
+    expect(matchOf(name)).toEqual({ fee, basis, asOf: "2026-07-24" });
+  });
+
+  test("persen potongan tetap dihitung dari total keluar", () => {
+    expect(cutQuoteFor("k").cutPercent).toBe("13.0435");
+    expect(cutQuoteFor("l").cutPercent).toBe("0.6001");
+    expect(cutQuoteFor("l").toOthers).toHaveLength(2);
+    expect(cutQuoteFor("m").cutPercent).toBe("16.2686");
+  });
+
+  // The 0.25% cut in case B goes to a different account, so it must stay neutral.
+  test("kasus b, c, d, dan m tidak mendapat penjelasan", () => {
+    expect(quoteFor("b").cutMatch).toBeNull();
+    expect([quoteFor("c").cutMatch, quoteFor("d").cutMatch, matchOf("m")]).toEqual([null, null, null]);
+  });
+
+  const { transaction, operations } = load("f");
+  const { sent, toOthers } = summarizeMovements(operations) as CutMovements;
+
+  test("kasus n: 15% ke akun lain tidak dicocokkan", () => {
+    expect(matchFee(transaction.created_at, sent, [{ ...toOthers[0], account: "LAIN" }])).toBeNull();
+  });
+
+  test("kasus o: tarif hanya berlaku sejak 25 Juli 2026 UTC", () => {
+    expect(matchFee("2026-07-24T23:59:59Z", sent, toOthers)).toBeNull();
+    expect(matchFee("2026-07-25T00:00:00Z", sent, toOthers)?.fee).toBe("15");
+  });
+
+  test("dua kiriman ke akun itu, atau aset yang berbeda, tidak dicocokkan", () => {
+    expect(matchFee(transaction.created_at, sent, [...toOthers, ...toOthers])).toBeNull();
+    expect(matchFee(transaction.created_at, sent, [{ ...toOthers[0], asset: "XLM:GPALSU" }])).toBeNull();
+  });
+
+  test("selisih sampai 0,01 poin persen masih cocok", () => {
+    const feeFor = (amount: bigint) => matchFee(transaction.created_at, { asset: "native", amount: 1_000_000n }, [{ ...toOthers[0], amount }])?.fee;
+    expect([feeFor(5_100n), feeFor(4_900n), feeFor(4_850n), feeFor(5_200n)]).toEqual(["0.5", "0.5", undefined, undefined]);
+  });
 });

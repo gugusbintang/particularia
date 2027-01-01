@@ -2,10 +2,11 @@ import { displayNumber, displayUsd, shorten } from "@/lib/format.ts";
 import { TEXT, type Lang } from "@/lib/i18n.ts";
 import type { ReceiptData } from "./receipt-loader.tsx";
 import { EXPLORER, PriceRows, ReceiptFooter, ReceiptHeader, Row, Rows } from "./receipt-parts.tsx";
+import { TransferRow } from "./transfer-row.tsx";
 
 export function Receipt({ data, lang }: { data: ReceiptData; lang: Lang }) {
   const text = TEXT[lang];
-  const { sent, received, fairAmount, toOthers, recipient, price, anchor, label } = data;
+  const { sent, received, fairAmount, toOthers, cutMatch, recipient, price, anchor, label } = data;
   return (
     <article className="paper receipt">
       <ReceiptHeader data={data} lang={lang} />
@@ -20,17 +21,8 @@ export function Receipt({ data, lang }: { data: ReceiptData; lang: Lang }) {
 
       <Rows title={text.details}>
         <Row name={text.totalSent} value={money(lang, sent)} />
-        {toOthers.map((transfer) => (
-          <Row
-            key={`${transfer.account}${transfer.amount}`}
-            name={
-              <>
-                {text.sentToOthers}
-                <small>{shorten(transfer.account)}{`, ${text.includedInTotal}`}</small>
-              </>
-            }
-            value={money(lang, transfer)}
-          />
+        {toOthers.map((transfer, index) => (
+          <TransferRow key={index} account={transfer.account} value={money(lang, transfer)} cutMatch={cutMatch} lang={lang} />
         ))}
         <Row name={text.fairValue} value={money(lang, { asset: received.asset, amount: fairAmount })} />
         <Row

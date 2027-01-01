@@ -1,13 +1,14 @@
-import { supportedAsset, toAssetRef, type AssetCode } from "./assets.ts";
+import { supportedAsset, type AssetCode } from "./assets.ts";
 import { ReceiptError, type ErrorReason } from "./errors.ts";
 import { parseAmount } from "./format.ts";
 import type { Operation, PaymentOperation } from "./horizon.ts";
 
+/** `asset` is a full asset id, not only a code. */
 export type Transfer = { asset: string; amount: bigint; account: string };
 
 export type FullMovements = {
   kind: "full";
-  sent: { asset: AssetCode; amount: bigint };
+  sent: { asset: AssetCode; id: string; amount: bigint };
   received: { asset: AssetCode; amount: bigint };
   /** The receiving account, if the swapped asset does not come back to the sender. */
   recipient: string | null;
@@ -69,10 +70,10 @@ export function summarizeMovements(operations: Operation[]): Movements {
   }
   return {
     kind: "full",
-    sent: { ...sent, asset: sentCode },
+    sent: { ...sent, id: sentId, asset: sentCode },
     received: { ...received, asset: receivedCode },
     recipient: delivery?.to ?? null,
-    toOthers: toOthers.map((transfer) => ({ ...transfer, asset: toAssetRef(transfer.asset).asset })),
+    toOthers,
   };
 }
 

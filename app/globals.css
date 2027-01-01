@@ -85,6 +85,9 @@ button:hover { background: var(--ink); color: var(--yellow); }
 .rows dl { display: grid; gap: 7px; }
 .rows dl div { display: flex; justify-content: space-between; gap: 14px; }
 .rows dd { min-width: min-content; max-width: 72%; text-align: right; overflow-wrap: break-word; }
+.rows dl .transfer { display: grid; grid-template-columns: minmax(40%, 1fr) auto; gap: 2px 14px; }
+.transfer dd { max-width: none; }
+.transfer .cut-match { grid-column: 1 / -1; min-width: 0; padding: 6px 10px; border-left: 3px solid var(--ink); text-align: left; font-size: 13px; }
 .rows small { display: block; color: var(--soft); font-size: 13px; }
 .share { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .share button { flex: 1 1 150px; }
